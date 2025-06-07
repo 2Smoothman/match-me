@@ -1,0 +1,115 @@
+package com.matchme.server.service;
+
+import com.matchme.server.entity.Connection;
+import com.matchme.server.entity.Connection.ConnectionStatus;
+import com.matchme.server.entity.User;
+import com.matchme.server.repository.ConnectionRepository;
+import com.matchme.server.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+public class ConnectionService {
+    
+    @Autowired
+    private ConnectionRepository connectionRepository;
+    
+    @Autowired
+    private UserRepository userRepository;
+    
+    @Autowired
+    private UserService userService;
+    
+    public List<Long> getConnections() {
+        User currentUser = userService.getCurrentUser();
+        List<Connection> connections = connectionRepository.findAcceptedConnections(currentUser.getId());
+        
+        return connections.stream()
+                .map(connection -> {
+                    // Return the other user's ID
+                    if (connection.getRequester().getId().equals(currentUser.getId())) {
+                        return connection.getReceiver().getId();
+                    } else {
+                        return connection.getRequester().getId();
+                    }
+                })
+                .collect(Collectors.toList());
+    }
+    
+    public void requestConnection(Long targetUserId) {
+        User currentUser = userService.getCurrentUser();
+        User targetUser = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new RuntimeException("Target user not found"));
+        
+        // Check if connection already exists
+        if (connectionRepository.connectionExists(currentUser.getId(), targetUserId)) {
+            throw new RuntimeException("Connection already exists");
+        }
+        
+        Connection connection = new Connection();
+        connection.setRequester(currentUser);
+        connection.setReceiver(targetUser);
+        connection.setStatus(ConnectionStatus.PENDING);
+        
+        connectionRepository.save(connection);
+    }
+    
+    public void acceptConnection(Long connectionId) {
+        User currentUser = userService.getCurrentUser();
+        Connection connection = connectionRepository.findById(connectionId)
+                .orElseThrow(() -> new RuntimeException("Connection not found"));
+        
+        // Verify the current user is the receiver
+        if (!connection.getReceiver().getId().equals(currentUser.getId())) {
+            throw new RuntimeException("Unauthorized to accept this connection");
+        }
+        
+        connection.setStatus(ConnectionStatus.ACCEPTED);
+        connectionRepository.save(connection);
+    }
+    
+    public void dismissConnection(Long connectionId) {
+        User currentUser = userService.getCurrentUser();
+        Connection connection = connectionRepository.findById(connectionId)
+                .orElseThrow(() -> new RuntimeException("Connection not found"));
+        
+        // Verify the current user is the receiver
+        if (!connection.getReceiver().getId().equals(currentUser.getId())) {
+            throw new RuntimeException("Unauthorized to dismiss this connection");
+        }
+        
+        connection.setStatus(ConnectionStatus.DISMISSED);
+        connectionRepository.save(connection);
+    }
+    
+    public void disconnectUser(Long targetUserId) {
+        User currentUser = userService.getCurrentUser();
+        
+        Optional<Connection> connection = connectionRepository.findByRequesterIdAndReceiverId(
+                currentUser.getId(), targetUserId);
+        
+        if (connection.isEmpty()) {
+            connection = connectionRepository.findByRequesterIdAndReceiverId(
+                    targetUserId, currentUser.getId());
+        }
+        
+        if (connection.isPresent()) {
+            connectionRepository.delete(connection.get());
+        } else {
+            throw new RuntimeException("Connection not found");
+        }
+    }
+    
+    public List<Connection> getPendingRequests() {
+        User currentUser = userService.getCurrentUser();
+        return connectionRepository.findPendingConnectionRequests(currentUser.getId());
+    }
+    
+    public boolean areUsersConnected(Long user1Id, Long user2Id) {
+        return connectionRepository.areUsersConnected(user1Id, user2Id);
+    }
+} 
