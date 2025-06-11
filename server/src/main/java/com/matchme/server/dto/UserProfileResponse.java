@@ -6,6 +6,7 @@ import lombok.Data;
 @Data
 public class UserProfileResponse {
     private Long id;
+    private String email;
     private String firstName;
     private String lastName;
     private String about;
@@ -14,11 +15,16 @@ public class UserProfileResponse {
     private String gender;
     private String lookingFor;
     private String location;
+    private Double latitude;
+    private Double longitude;
+    private Integer maxDistance;
     private boolean isOnline;
+    private boolean profileCompleted;
     
     public static UserProfileResponse fromUser(User user) {
         UserProfileResponse response = new UserProfileResponse();
         response.setId(user.getId());
+        response.setEmail(user.getEmail());
         response.setFirstName(user.getFirstName());
         response.setLastName(user.getLastName());
         response.setAbout(user.getAbout());
@@ -27,7 +33,11 @@ public class UserProfileResponse {
         response.setGender(user.getGender() != null ? user.getGender().toString() : null);
         response.setLookingFor(user.getLookingFor() != null ? user.getLookingFor().toString() : null);
         response.setLocation(user.getLocation());
+        response.setLatitude(user.getLatitude());
+        response.setLongitude(user.getLongitude());
+        response.setMaxDistance(user.getMaxDistance());
         response.setOnline(user.isOnline());
+        response.setProfileCompleted(user.isProfileCompleted());
         return response;
     }
 } 

@@ -71,6 +71,17 @@ public class UserController {
         }
     }
     
+    // /profile endpoint (alias for /me/profile for compatibility)
+    @GetMapping("/profile")
+    public ResponseEntity<UserProfileResponse> getProfile() {
+        try {
+            UserProfileResponse profile = userService.getCurrentUserProfile();
+            return ResponseEntity.ok(profile);
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+    
     // /me/bio endpoint
     @GetMapping("/me/bio")
     public ResponseEntity<UserBioResponse> getCurrentUserBio() {

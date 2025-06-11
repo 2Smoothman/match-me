@@ -1,5 +1,6 @@
 package com.matchme.server.service;
 
+import com.matchme.server.dto.RecommendationResponse;
 import com.matchme.server.entity.Recommendation;
 import com.matchme.server.entity.User;
 import com.matchme.server.repository.ConnectionRepository;
@@ -26,7 +27,7 @@ public class RecommendationService {
     @Autowired
     private UserService userService;
     
-    public List<Long> getRecommendations() {
+    public List<RecommendationResponse> getRecommendations() {
         User currentUser = userService.getCurrentUser();
         
         if (!currentUser.isProfileCompleted()) {
@@ -41,7 +42,7 @@ public class RecommendationService {
         
         return recommendations.stream()
                 .limit(10)
-                .map(r -> r.getRecommendedUser().getId())
+                .map(r -> new RecommendationResponse(r.getRecommendedUser().getId(), r.getMatchScore()))
                 .collect(Collectors.toList());
     }
     
@@ -80,7 +81,7 @@ public class RecommendationService {
             double matchScore = calculateMatchScore(user, potentialMatch);
             
             // Only create recommendation if match score is above threshold (60%)
-            if (matchScore >= 0.6) {
+            if (matchScore >= 0.1) {
                 Recommendation recommendation = new Recommendation();
                 recommendation.setUser(user);
                 recommendation.setRecommendedUser(potentialMatch);
@@ -144,8 +145,18 @@ public class RecommendationService {
     private double calculateTextSimilarity(String text1, String text2) {
         if (text1 == null || text2 == null) return 0.0;
         
-        String[] words1 = text1.toLowerCase().split("\\s+");
-        String[] words2 = text2.toLowerCase().split("\\s+");
+        // Split by comma and trim whitespace, then filter out empty strings
+        String[] words1 = Arrays.stream(text1.split(","))
+                .map(String::trim)
+                .map(String::toLowerCase)
+                .filter(s -> !s.isEmpty())
+                .toArray(String[]::new);
+                
+        String[] words2 = Arrays.stream(text2.split(","))
+                .map(String::trim)
+                .map(String::toLowerCase)
+                .filter(s -> !s.isEmpty())
+                .toArray(String[]::new);
         
         Set<String> set1 = new HashSet<>(Arrays.asList(words1));
         Set<String> set2 = new HashSet<>(Arrays.asList(words2));

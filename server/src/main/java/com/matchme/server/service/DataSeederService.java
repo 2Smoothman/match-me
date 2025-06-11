@@ -8,9 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 @Service
 public class DataSeederService {
@@ -44,9 +42,9 @@ public class DataSeederService {
     );
     
     private final List<String> locations = Arrays.asList(
-        "New York", "Los Angeles", "Chicago", "Houston", "Phoenix", "Philadelphia", "San Antonio", "San Diego",
-        "Dallas", "San Jose", "Austin", "Jacksonville", "Fort Worth", "Columbus", "Charlotte", "San Francisco",
-        "Indianapolis", "Seattle", "Denver", "Washington", "Boston", "El Paso", "Nashville", "Detroit", "Oklahoma City"
+        "Tallinn", "Tartu", "Narva", "Pärnu", "Kohtla-Järve", "Viljandi", "Rakvere", "Maardu", "Sillamäe", "Kuressaare",
+        "Võru", "Valga", "Haapsalu", "Jõhvi", "Põlva", "Türi", "Elva", "Saue", "Keila", "Tapa",
+        "Paide", "Kiviõli", "Kärdla", "Rapla", "Otepää"
     );
     
     private final List<String> interests = Arrays.asList(
@@ -77,10 +75,10 @@ public class DataSeederService {
     );
     
     public void seedUsers(int count) {
-        if (userRepository.count() > 0) {
-            System.out.println("Database already contains users. Skipping seeding.");
-            return;
-        }
+        // if (userRepository.count() > 0) {
+        //     System.out.println("Database already contains users. Skipping seeding.");
+        //     return;
+        // }
         
         System.out.println("Seeding " + count + " users...");
         
@@ -107,10 +105,10 @@ public class DataSeederService {
         user.setLookingFor(getRandomLookingFor());
         user.setLocation(getRandomItem(locations));
         
-        // Set random coordinates (roughly US coordinates)
-        user.setLatitude(25.0 + random.nextDouble() * 25.0); // 25-50 latitude
-        user.setLongitude(-125.0 + random.nextDouble() * 50.0); // -125 to -75 longitude
-        user.setMaxDistance(random.nextInt(50) + 10); // 10-60 km
+        // Set random coordinates (Estonia coordinates)
+        user.setLatitude(57.5 + random.nextDouble() * 2.2); // 57.5-59.7 latitude (Estonia)
+        user.setLongitude(21.8 + random.nextDouble() * 6.4); // 21.8-28.2 longitude (Estonia)
+        user.setMaxDistance(random.nextInt(150) + 50); // 50-200 km
         
         user.setAbout(generateRandomAbout());
         user.setInterests(getRandomItems(interests, 3));
@@ -130,7 +128,11 @@ public class DataSeederService {
     }
     
     private String getRandomItems(List<String> items, int count) {
-        List<String> shuffled = items.subList(0, Math.min(items.size(), count * 2));
+        // Create a copy of the list and shuffle it
+        List<String> shuffled = new ArrayList<>(items);
+        Collections.shuffle(shuffled, random);
+        
+        // Take the first 'count' items from the shuffled list
         return shuffled.stream()
                 .limit(count)
                 .reduce((a, b) -> a + ", " + b)
