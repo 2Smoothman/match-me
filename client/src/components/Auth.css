@@ -3,15 +3,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #f8f9fa;
   padding: 2rem;
 }
 
 .auth-card {
   background: white;
   padding: 3rem;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
   width: 100%;
   max-width: 450px;
   text-align: center;
@@ -80,17 +80,18 @@
   background-color: #007bff;
   color: white;
   padding: 0.75rem;
-  border: none;
+  border: 1px solid #007bff;
   border-radius: 4px;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: all 0.2s;
   margin-bottom: 1.5rem;
 }
 
 .auth-button:hover:not(:disabled) {
   background-color: #0056b3;
+  border-color: #0056b3;
 }
 
 .auth-button:disabled {

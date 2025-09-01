@@ -1,6 +1,6 @@
 .navigation {
   background-color: #fff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid #e9ecef;
   padding: 1rem 2rem;
   display: flex;
   justify-content: space-between;
@@ -41,7 +41,7 @@
 
 .nav-link.active {
   color: #007bff;
-  background-color: #e7f3ff;
+  background-color: #f8f9fa;
   font-weight: 600;
 }
 
