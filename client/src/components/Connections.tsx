@@ -1,5 +1,6 @@
 import React from "react";
 import Navigation from "./Navigation";
+import "./Connections.css";
 
 const Connections: React.FC = () => {
   return (

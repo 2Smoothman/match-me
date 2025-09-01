@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import Navigation from "./Navigation";
+import "./Dashboard.css";
 
 const Dashboard: React.FC = () => {
   const { user } = useAuth();

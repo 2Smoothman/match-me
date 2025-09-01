@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import Navigation from "./Navigation";
 import axios from "axios";
+import "./Profile.css";
 
 interface ProfileData {
   firstName: string;
@@ -526,130 +527,6 @@ const Profile: React.FC = () => {
           </button>
         </form>
       </div>
-
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-          .checkbox-group {
-            margin-bottom: 1.5rem;
-          }
-          
-          .group-label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-            color: #333;
-          }
-          
-          .checkbox-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 0.5rem;
-            max-height: 200px;
-            overflow-y: auto;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            padding: 1rem;
-            background-color: #f9f9f9;
-          }
-          
-          .checkbox-item {
-            display: flex;
-            align-items: center;
-            cursor: pointer;
-            padding: 0.25rem;
-            border-radius: 4px;
-            transition: background-color 0.2s;
-          }
-          
-          .checkbox-item:hover {
-            background-color: #e9ecef;
-          }
-          
-          .checkbox-item input[type="checkbox"] {
-            margin-right: 0.5rem;
-            cursor: pointer;
-          }
-          
-          .checkbox-item span {
-            font-size: 0.9rem;
-            user-select: none;
-          }
-          
-          .form-section {
-            margin-bottom: 2rem;
-            padding: 1.5rem;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            background-color: #fff;
-          }
-          
-          .form-section h3 {
-            margin: 0 0 1rem 0;
-            color: #333;
-            border-bottom: 2px solid #007bff;
-            padding-bottom: 0.5rem;
-          }
-
-          .location-group {
-            position: relative;
-          }
-
-          .location-input-container {
-            position: relative;
-          }
-
-          .location-loading {
-            position: absolute;
-            right: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            font-size: 0.8rem;
-            color: #666;
-          }
-
-          .location-suggestions {
-            position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
-            background: white;
-            border: 1px solid #ddd;
-            border-top: none;
-            border-radius: 0 0 4px 4px;
-            max-height: 200px;
-            overflow-y: auto;
-            z-index: 1000;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-          }
-
-          .location-suggestion {
-            padding: 0.75rem;
-            cursor: pointer;
-            border-bottom: 1px solid #eee;
-            transition: background-color 0.2s;
-          }
-
-          .location-suggestion:hover {
-            background-color: #f8f9fa;
-          }
-
-          .location-suggestion:last-child {
-            border-bottom: none;
-          }
-
-          .coordinates-display {
-            margin-top: 0.5rem;
-            font-size: 0.8rem;
-            color: #666;
-            padding: 0.5rem;
-            background-color: #f8f9fa;
-            border-radius: 4px;
-            border: 1px solid #e0e0e0;
-          }
-        `,
-        }}
-      />
     </div>
   );
 };

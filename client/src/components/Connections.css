@@ -1,0 +1,21 @@
+.connections-page {
+  min-height: 100vh;
+  background-color: #f8f9fa;
+}
+
+.page-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.page-content h1 {
+  color: #333;
+  margin-bottom: 1rem;
+}
+
+.page-content p {
+  color: #666;
+  font-size: 1.1rem;
+}
