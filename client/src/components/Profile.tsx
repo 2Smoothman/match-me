@@ -16,7 +16,6 @@ interface ProfileData {
   longitude: number | null;
   maxDistance: number | "";
   interests: string[];
-  hobbies: string[];
   musicPreferences: string[];
   foodPreferences: string[];
   lifestyle: string;
@@ -50,9 +49,6 @@ const INTERESTS_OPTIONS = [
   "Fashion",
   "Gardening",
   "Volunteering",
-];
-
-const HOBBIES_OPTIONS = [
   "Playing guitar",
   "Painting",
   "Rock climbing",
@@ -153,7 +149,6 @@ const Profile: React.FC = () => {
     longitude: null,
     maxDistance: "",
     interests: [],
-    hobbies: [],
     musicPreferences: [],
     foodPreferences: [],
     lifestyle: "",
@@ -205,7 +200,6 @@ const Profile: React.FC = () => {
         longitude: profile.longitude || null,
         maxDistance: profile.maxDistance || "",
         interests: [],
-        hobbies: [],
         musicPreferences: [],
         foodPreferences: [],
         lifestyle: "",
@@ -217,7 +211,6 @@ const Profile: React.FC = () => {
       setProfileData((prev) => ({
         ...prev,
         interests: bio.interests ? bio.interests.split(", ").filter(Boolean) : [],
-        hobbies: bio.hobbies ? bio.hobbies.split(", ").filter(Boolean) : [],
         musicPreferences: bio.musicPreferences ? bio.musicPreferences.split(", ").filter(Boolean) : [],
         foodPreferences: bio.foodPreferences ? bio.foodPreferences.split(", ").filter(Boolean) : [],
         lifestyle: bio.lifestyle || "",
@@ -289,7 +282,7 @@ const Profile: React.FC = () => {
   };
 
   const handleMultiSelectChange = (
-    category: keyof Pick<ProfileData, "interests" | "hobbies" | "musicPreferences" | "foodPreferences">,
+    category: keyof Pick<ProfileData, "interests" | "musicPreferences" | "foodPreferences">,
     value: string
   ) => {
     setProfileData((prev) => {
@@ -315,7 +308,6 @@ const Profile: React.FC = () => {
       const submitData = {
         ...profileData,
         interests: profileData.interests.join(", "),
-        hobbies: profileData.hobbies.join(", "),
         musicPreferences: profileData.musicPreferences.join(", "),
         foodPreferences: profileData.foodPreferences.join(", "),
       };
@@ -334,7 +326,7 @@ const Profile: React.FC = () => {
     title: string,
     options: string[],
     selectedValues: string[],
-    category: keyof Pick<ProfileData, "interests" | "hobbies" | "musicPreferences" | "foodPreferences">
+    category: keyof Pick<ProfileData, "interests" | "musicPreferences" | "foodPreferences">
   ) => (
     <div className="form-group checkbox-group">
       <label className="group-label">{title}</label>
@@ -492,8 +484,6 @@ const Profile: React.FC = () => {
             <h3>Interests & Preferences</h3>
 
             {renderCheckboxGroup("Interests", INTERESTS_OPTIONS, profileData.interests, "interests")}
-
-            {renderCheckboxGroup("Hobbies", HOBBIES_OPTIONS, profileData.hobbies, "hobbies")}
 
             {renderCheckboxGroup(
               "Music Preferences",

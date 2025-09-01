@@ -49,10 +49,7 @@ public class DataSeederService {
     
     private final List<String> interests = Arrays.asList(
         "Reading", "Traveling", "Photography", "Cooking", "Hiking", "Music", "Movies", "Art", "Sports", "Gaming",
-        "Dancing", "Writing", "Yoga", "Fitness", "Technology", "Science", "History", "Fashion", "Gardening", "Volunteering"
-    );
-    
-    private final List<String> hobbies = Arrays.asList(
+        "Dancing", "Writing", "Yoga", "Fitness", "Technology", "Science", "History", "Fashion", "Gardening", "Volunteering",
         "Playing guitar", "Painting", "Rock climbing", "Swimming", "Cycling", "Running", "Chess", "Board games",
         "Knitting", "Woodworking", "Pottery", "Singing", "Acting", "Stand-up comedy", "Magic tricks", "Collecting coins",
         "Bird watching", "Astronomy", "Fishing", "Camping"
@@ -111,8 +108,7 @@ public class DataSeederService {
         user.setMaxDistance(random.nextInt(150) + 50); // 50-200 km
         
         user.setAbout(generateRandomAbout());
-        user.setInterests(getRandomItems(interests, 3));
-        user.setHobbies(getRandomItems(hobbies, 2));
+        user.setInterests(getRandomItems(interests, 5));
         user.setMusicPreferences(getRandomItems(musicPreferences, 3));
         user.setFoodPreferences(getRandomItems(foodPreferences, 2));
         user.setLifestyle(getRandomItem(lifestyles));
@@ -160,9 +156,9 @@ public class DataSeederService {
         
         String template = templates[random.nextInt(templates.length)];
         String interest1 = getRandomItem(interests);
-        String hobby1 = getRandomItem(hobbies);
         String interest2 = getRandomItem(interests);
+        String interest3 = getRandomItem(interests);
         
-        return String.format(template, interest1, hobby1, interest2);
+        return String.format(template, interest1, interest2, interest3);
     }
 } 

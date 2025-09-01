@@ -22,7 +22,6 @@ interface UserProfile {
 interface UserBio {
   id: number;
   interests: string;
-  hobbies: string;
   musicPreferences: string;
   foodPreferences: string;
   lifestyle: string;
@@ -359,13 +358,6 @@ const Recommendations: React.FC = () => {
                       <div className="preference-item">
                         <span className="preference-label">Interests:</span>
                         <span className="preference-value">{formatPreferences(recommendation.bio.interests)}</span>
-                      </div>
-                    )}
-
-                    {recommendation.bio.hobbies && (
-                      <div className="preference-item">
-                        <span className="preference-label">Hobbies:</span>
-                        <span className="preference-value">{formatPreferences(recommendation.bio.hobbies, 2)}</span>
                       </div>
                     )}
 

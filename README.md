@@ -135,7 +135,7 @@ The recommendation system uses a weighted scoring algorithm based on:
 
 1. **Age Compatibility** (20% weight) - Decreasing score with age difference
 2. **Interests Similarity** (25% weight) - Text similarity using Jaccard index
-3. **Hobbies Similarity** (20% weight) - Common hobby matching
+3. **Interests Similarity** (45% weight) - Common interests matching (includes former hobbies)
 4. **Music Preferences** (15% weight) - Musical taste alignment
 5. **Food Preferences** (10% weight) - Culinary preference matching
 6. **Lifestyle Compatibility** (10% weight) - Lifestyle similarity

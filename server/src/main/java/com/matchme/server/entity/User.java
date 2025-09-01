@@ -57,7 +57,6 @@ public class User {
     
     // Bio fields for matching
     private String interests;
-    private String hobbies;
     private String musicPreferences;
     private String foodPreferences;
     private String lifestyle;

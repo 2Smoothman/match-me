@@ -7,7 +7,6 @@ import lombok.Data;
 public class UserBioResponse {
     private Long id;
     private String interests;
-    private String hobbies;
     private String musicPreferences;
     private String foodPreferences;
     private String lifestyle;
@@ -19,7 +18,6 @@ public class UserBioResponse {
         UserBioResponse response = new UserBioResponse();
         response.setId(user.getId());
         response.setInterests(user.getInterests());
-        response.setHobbies(user.getHobbies());
         response.setMusicPreferences(user.getMusicPreferences());
         response.setFoodPreferences(user.getFoodPreferences());
         response.setLifestyle(user.getLifestyle());

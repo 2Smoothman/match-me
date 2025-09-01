@@ -81,9 +81,6 @@ public class UserService {
         if (profileUpdate.getInterests() != null) {
             currentUser.setInterests(profileUpdate.getInterests());
         }
-        if (profileUpdate.getHobbies() != null) {
-            currentUser.setHobbies(profileUpdate.getHobbies());
-        }
         if (profileUpdate.getMusicPreferences() != null) {
             currentUser.setMusicPreferences(profileUpdate.getMusicPreferences());
         }
@@ -102,7 +99,6 @@ public class UserService {
                            currentUser.getLookingFor() != null &&
                            currentUser.getLocation() != null &&
                            currentUser.getInterests() != null &&
-                           currentUser.getHobbies() != null &&
                            currentUser.getMusicPreferences() != null &&
                            currentUser.getFoodPreferences() != null &&
                            currentUser.getLifestyle() != null;

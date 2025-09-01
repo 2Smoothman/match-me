@@ -103,17 +103,10 @@ public class RecommendationService {
             factors++;
         }
         
-        // Interests similarity (25% weight)
+        // Interests similarity (45% weight) - now includes former hobbies
         if (user1.getInterests() != null && user2.getInterests() != null) {
             double interestScore = calculateTextSimilarity(user1.getInterests(), user2.getInterests());
-            score += interestScore * 0.25;
-            factors++;
-        }
-        
-        // Hobbies similarity (20% weight)
-        if (user1.getHobbies() != null && user2.getHobbies() != null) {
-            double hobbyScore = calculateTextSimilarity(user1.getHobbies(), user2.getHobbies());
-            score += hobbyScore * 0.2;
+            score += interestScore * 0.45;
             factors++;
         }
         
