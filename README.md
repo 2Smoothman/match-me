@@ -51,18 +51,29 @@ A comprehensive match-making platform built with Spring Boot backend and React f
 
 ### 1. Database Setup
 
+Make sure you have PostgreSQL installed.
+
 Create a PostgreSQL database:
 
 ```sql
-CREATE DATABASE matchme;
-CREATE USER postgres WITH PASSWORD 'password';
-GRANT ALL PRIVILEGES ON DATABASE matchme TO postgres;
+createdb matchme
+```
+
+Update database configuration in server/src/main/resources/application.yml:
+
+```bash
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/matchme
+    username: your_postgres_user
+    password: your_postgres_password
 ```
 
 ### 2. Backend Setup
 
 ```bash
 cd server
+./mvnw clean install
 ./mvnw spring-boot:run
 ```
 
@@ -166,28 +177,6 @@ match-me/
 5. **Chat**: Message with accepted connections
 6. **Manage**: Accept/dismiss requests, disconnect users
 
-## Development
-
-### Running Tests
-
-```bash
-# Backend tests
-cd server && ./mvnw test
-
-# Frontend tests
-cd client && npm test
-```
-
-### Building for Production
-
-```bash
-# Backend
-cd server && ./mvnw clean package
-
-# Frontend
-cd client && npm run build
-```
-
 ## Configuration
 
 ### Backend Configuration (`server/src/main/resources/application.yml`)
@@ -200,7 +189,6 @@ cd client && npm run build
 ### Frontend Configuration
 
 - API base URL in `AuthContext.tsx`
-- Development server port in `vite.config.ts`
 
 ## Security Features
 
@@ -209,17 +197,6 @@ cd client && npm run build
 - **CORS Protection**: Configured for frontend domain
 - **Input Validation**: Server-side validation for all inputs
 - **Private Data Protection**: Email addresses hidden from other users
-
-## Future Enhancements
-
-- [ ] Real-time typing indicators
-- [ ] Online/offline status indicators
-- [ ] File upload for profile pictures
-- [ ] Advanced location services with GPS
-- [ ] Push notifications
-- [ ] Mobile app development
-- [ ] Advanced matching preferences
-- [ ] Video chat integration
 
 ## License
 
