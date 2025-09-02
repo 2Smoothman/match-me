@@ -1,5 +1,6 @@
 package com.matchme.server.service;
 
+import com.matchme.server.dto.ConnectionResponse;
 import com.matchme.server.entity.Connection;
 import com.matchme.server.entity.Connection.ConnectionStatus;
 import com.matchme.server.entity.User;
@@ -104,9 +105,12 @@ public class ConnectionService {
         }
     }
     
-    public List<Connection> getPendingRequests() {
+    public List<ConnectionResponse> getPendingRequests() {
         User currentUser = userService.getCurrentUser();
-        return connectionRepository.findPendingConnectionRequests(currentUser.getId());
+        List<Connection> connections = connectionRepository.findPendingConnectionRequests(currentUser.getId());
+        return connections.stream()
+                .map(ConnectionResponse::fromConnection)
+                .collect(Collectors.toList());
     }
     
     public boolean areUsersConnected(Long user1Id, Long user2Id) {

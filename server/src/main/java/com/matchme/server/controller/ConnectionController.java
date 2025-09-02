@@ -1,6 +1,6 @@
 package com.matchme.server.controller;
 
-import com.matchme.server.entity.Connection;
+import com.matchme.server.dto.ConnectionResponse;
 import com.matchme.server.service.ConnectionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -67,9 +67,9 @@ public class ConnectionController {
     }
     
     @GetMapping("/connections/requests")
-    public ResponseEntity<List<Connection>> getPendingRequests() {
+    public ResponseEntity<List<ConnectionResponse>> getPendingRequests() {
         try {
-            List<Connection> requests = connectionService.getPendingRequests();
+            List<ConnectionResponse> requests = connectionService.getPendingRequests();
             return ResponseEntity.ok(requests);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().build();

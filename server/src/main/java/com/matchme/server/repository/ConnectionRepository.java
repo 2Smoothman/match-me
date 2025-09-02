@@ -20,7 +20,7 @@ public interface ConnectionRepository extends JpaRepository<Connection, Long> {
     List<Connection> findConnectionsByUserAndStatus(@Param("userId") Long userId, 
                                                    @Param("status") ConnectionStatus status);
     
-    @Query("SELECT c FROM Connection c WHERE c.receiver.id = :userId AND c.status = 'PENDING'")
+    @Query("SELECT c FROM Connection c JOIN FETCH c.requester WHERE c.receiver.id = :userId AND c.status = 'PENDING'")
     List<Connection> findPendingConnectionRequests(@Param("userId") Long userId);
     
     @Query("SELECT c FROM Connection c WHERE (c.requester.id = :userId OR c.receiver.id = :userId) " +
