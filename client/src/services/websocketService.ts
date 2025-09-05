@@ -110,6 +110,39 @@ class WebSocketService {
     }
   }
 
+  subscribeToNotifications(callback: (notification: any) => void) {
+    if (this.stompClient && this.isConnected) {
+      this.stompClient.subscribe("/user/queue/notifications", (message) => {
+        const notification = JSON.parse(message.body);
+        callback(notification);
+      });
+    }
+  }
+
+  subscribeToTyping(chatId: number, callback: (typingData: any) => void) {
+    if (this.stompClient && this.isConnected) {
+      this.stompClient.subscribe(`/topic/chat/${chatId}/typing`, (message) => {
+        const typingData = JSON.parse(message.body);
+        callback(typingData);
+      });
+    }
+  }
+
+  unsubscribeFromTyping(chatId: number) {
+    if (this.stompClient && this.isConnected) {
+      this.stompClient.unsubscribe(`/topic/chat/${chatId}/typing`);
+    }
+  }
+
+  sendTypingStatus(chatId: number, isTyping: boolean) {
+    if (this.stompClient && this.isConnected) {
+      this.stompClient.send("/app/chat.typing", {}, JSON.stringify({
+        chatId: chatId,
+        isTyping: isTyping
+      }));
+    }
+  }
+
   isWebSocketConnected(): boolean {
     return this.isConnected;
   }

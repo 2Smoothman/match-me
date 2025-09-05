@@ -1,6 +1,7 @@
 package com.matchme.server.controller;
 
 import com.matchme.server.dto.RecommendationResponse;
+import com.matchme.server.dto.RecommendationPreferencesResponse;
 import com.matchme.server.service.RecommendationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -12,10 +13,10 @@ import java.util.List;
 @RequestMapping("/api")
 @CrossOrigin(origins = "http://localhost:5173")
 public class RecommendationController {
-    
+
     @Autowired
     private RecommendationService recommendationService;
-    
+
     @GetMapping("/recommendations")
     public ResponseEntity<List<RecommendationResponse>> getRecommendations() {
         try {
@@ -27,7 +28,7 @@ public class RecommendationController {
             return ResponseEntity.badRequest().build();
         }
     }
-    
+
     @PostMapping("/recommendations/{userId}/dismiss")
     public ResponseEntity<Void> dismissRecommendation(@PathVariable Long userId) {
         try {
@@ -37,4 +38,26 @@ public class RecommendationController {
             return ResponseEntity.badRequest().build();
         }
     }
-} 
+
+    @GetMapping("/recommendations/preferences")
+    public ResponseEntity<RecommendationPreferencesResponse> getRecommendationPreferences() {
+        try {
+            RecommendationPreferencesResponse preferences = recommendationService.getRecommendationPreferences();
+            return ResponseEntity.ok(preferences);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PutMapping("/recommendations/preferences")
+    public ResponseEntity<RecommendationPreferencesResponse> updateRecommendationPreferences(
+            @RequestBody RecommendationPreferencesResponse preferencesRequest) {
+        try {
+            RecommendationPreferencesResponse preferences = recommendationService
+                    .updateRecommendationPreferences(preferencesRequest);
+            return ResponseEntity.ok(preferences);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+}

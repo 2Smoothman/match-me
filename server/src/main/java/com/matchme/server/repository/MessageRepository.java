@@ -12,14 +12,16 @@ import java.util.List;
 
 @Repository
 public interface MessageRepository extends JpaRepository<Message, Long> {
-    
-    Page<Message> findByChatIdOrderByCreatedAtDesc(Long chatId, Pageable pageable);
-    
-    @Query("SELECT COUNT(m) FROM Message m WHERE m.chat.id = :chatId " +
-           "AND m.sender.id != :userId AND m.isRead = false")
-    long countUnreadMessages(@Param("chatId") Long chatId, @Param("userId") Long userId);
-    
-    @Query("SELECT m FROM Message m WHERE m.chat.id = :chatId " +
-           "AND m.sender.id != :userId AND m.isRead = false")
-    List<Message> findUnreadMessages(@Param("chatId") Long chatId, @Param("userId") Long userId);
-} 
+
+       Page<Message> findByChatIdOrderByCreatedAtDesc(Long chatId, Pageable pageable);
+
+       Page<Message> findByChatIdOrderByCreatedAtAsc(Long chatId, Pageable pageable);
+
+       @Query("SELECT COUNT(m) FROM Message m WHERE m.chat.id = :chatId " +
+                     "AND m.sender.id != :userId AND m.isRead = false")
+       long countUnreadMessages(@Param("chatId") Long chatId, @Param("userId") Long userId);
+
+       @Query("SELECT m FROM Message m WHERE m.chat.id = :chatId " +
+                     "AND m.sender.id != :userId AND m.isRead = false")
+       List<Message> findUnreadMessages(@Param("chatId") Long chatId, @Param("userId") Long userId);
+}

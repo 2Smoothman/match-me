@@ -7,47 +7,48 @@ import com.matchme.server.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
 public class UserService {
-    
+
     @Autowired
     private UserRepository userRepository;
-    
+
     public User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
-    
+
     public UserProfileResponse getUserProfile(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        return UserProfileResponse.fromUser(user);
+        return UserProfileResponse.fromUserForOther(user);
     }
-    
+
     public UserBioResponse getUserBio(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         return UserBioResponse.fromUser(user);
     }
-    
+
     public UserProfileResponse getCurrentUserProfile() {
         User user = getCurrentUser();
         return UserProfileResponse.fromUser(user);
     }
-    
+
     public UserBioResponse getCurrentUserBio() {
         User user = getCurrentUser();
         return UserBioResponse.fromUser(user);
     }
-    
+
     public User updateProfile(User profileUpdate) {
         User currentUser = getCurrentUser();
-        
+
         if (profileUpdate.getFirstName() != null) {
             currentUser.setFirstName(profileUpdate.getFirstName());
         }
@@ -90,25 +91,25 @@ public class UserService {
         if (profileUpdate.getLifestyle() != null) {
             currentUser.setLifestyle(profileUpdate.getLifestyle());
         }
-        
+
         // Check if profile is complete
-        boolean isComplete = currentUser.getFirstName() != null && 
-                           currentUser.getLastName() != null &&
-                           currentUser.getAge() != null &&
-                           currentUser.getGender() != null &&
-                           currentUser.getLookingFor() != null &&
-                           currentUser.getLocation() != null &&
-                           currentUser.getInterests() != null &&
-                           currentUser.getMusicPreferences() != null &&
-                           currentUser.getFoodPreferences() != null &&
-                           currentUser.getLifestyle() != null;
-        
+        boolean isComplete = currentUser.getFirstName() != null &&
+                currentUser.getLastName() != null &&
+                currentUser.getAge() != null &&
+                currentUser.getGender() != null &&
+                currentUser.getLookingFor() != null &&
+                currentUser.getLocation() != null &&
+                currentUser.getInterests() != null &&
+                currentUser.getMusicPreferences() != null &&
+                currentUser.getFoodPreferences() != null &&
+                currentUser.getLifestyle() != null;
+
         currentUser.setProfileCompleted(isComplete);
         currentUser.setLastActive(LocalDateTime.now());
-        
+
         return userRepository.save(currentUser);
     }
-    
+
     public void updateOnlineStatus(Long userId, boolean isOnline) {
         Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
@@ -118,4 +119,75 @@ public class UserService {
             userRepository.save(user);
         }
     }
-} 
+
+    public String uploadProfilePicture(MultipartFile file) {
+        User currentUser = getCurrentUser();
+
+        // Validate file
+        if (file.isEmpty()) {
+            throw new RuntimeException("File is empty");
+        }
+
+        // Check file size (max 5MB)
+        if (file.getSize() > 5 * 1024 * 1024) {
+            throw new RuntimeException("File size too large. Maximum 5MB allowed.");
+        }
+
+        // Check file type
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new RuntimeException("Only image files are allowed");
+        }
+
+        try {
+            // Create uploads directory if it doesn't exist
+            java.nio.file.Path uploadsDir = java.nio.file.Paths.get("uploads", "profiles");
+            if (!java.nio.file.Files.exists(uploadsDir)) {
+                java.nio.file.Files.createDirectories(uploadsDir);
+            }
+
+            // Generate unique filename
+            String originalFilename = file.getOriginalFilename();
+            String extension = originalFilename != null && originalFilename.contains(".")
+                    ? originalFilename.substring(originalFilename.lastIndexOf("."))
+                    : ".jpg";
+            String filename = "profile_" + currentUser.getId() + "_" + System.currentTimeMillis() + extension;
+
+            // Save file to disk
+            java.nio.file.Path filePath = uploadsDir.resolve(filename);
+            java.nio.file.Files.copy(file.getInputStream(), filePath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+
+            // Store the URL path
+            String profilePictureUrl = "/uploads/profiles/" + filename;
+
+            // Update user profile
+            currentUser.setProfilePictureUrl(profilePictureUrl);
+            userRepository.save(currentUser);
+
+            return profilePictureUrl;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to upload profile picture: " + e.getMessage());
+        }
+    }
+
+    public void removeProfilePicture() {
+        User currentUser = getCurrentUser();
+        
+        // Delete the old file if it exists
+        if (currentUser.getProfilePictureUrl() != null && !currentUser.getProfilePictureUrl().isEmpty()) {
+            try {
+                java.nio.file.Path oldFilePath = java.nio.file.Paths.get("uploads", "profiles", 
+                    currentUser.getProfilePictureUrl().substring(currentUser.getProfilePictureUrl().lastIndexOf("/") + 1));
+                if (java.nio.file.Files.exists(oldFilePath)) {
+                    java.nio.file.Files.delete(oldFilePath);
+                }
+            } catch (Exception e) {
+                // Log error but don't fail the operation
+                System.err.println("Failed to delete old profile picture: " + e.getMessage());
+            }
+        }
+        
+        currentUser.setProfilePictureUrl(null);
+        userRepository.save(currentUser);
+    }
+}

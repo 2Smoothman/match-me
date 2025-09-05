@@ -97,6 +97,12 @@ To populate the database with 100 sample users for testing:
 curl -X POST "http://localhost:8080/api/admin/seed-users?count=100"
 ```
 
+## How to log in as a different user
+
+### User info
+
+You can find the user gmail from the database and the password for all users is 'password123'
+
 ## API Endpoints
 
 ### Authentication

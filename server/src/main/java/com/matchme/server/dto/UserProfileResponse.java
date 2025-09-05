@@ -20,11 +20,11 @@ public class UserProfileResponse {
     private Integer maxDistance;
     private boolean isOnline;
     private boolean profileCompleted;
-    
+
     public static UserProfileResponse fromUser(User user) {
         UserProfileResponse response = new UserProfileResponse();
         response.setId(user.getId());
-        response.setEmail(user.getEmail());
+        response.setEmail(user.getEmail()); // Email will be set by service layer based on context
         response.setFirstName(user.getFirstName());
         response.setLastName(user.getLastName());
         response.setAbout(user.getAbout());
@@ -40,4 +40,10 @@ public class UserProfileResponse {
         response.setProfileCompleted(user.isProfileCompleted());
         return response;
     }
-} 
+
+    public static UserProfileResponse fromUserForOther(User user) {
+        UserProfileResponse response = fromUser(user);
+        response.setEmail(null); // Hide email from other users
+        return response;
+    }
+}
