@@ -89,6 +89,26 @@ public class NotificationService {
         }
     }
 
+    public void createMessageNotification(Long userId, Long senderId, Long chatId, String messageContent) {
+        User sender = userRepository.findById(senderId).orElseThrow(() -> new RuntimeException("Sender not found"));
+
+        Notification notification = new Notification();
+        notification.setUser(userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found")));
+        notification.setType("MESSAGE");
+        notification.setTitle("New Message");
+        notification
+                .setMessage(messageContent.length() > 50 ? messageContent.substring(0, 50) + "..." : messageContent);
+        notification.setRead(false);
+        notification.setRelatedUserId(senderId);
+        notification.setRelatedConnectionId(chatId); // Using this field to store chatId
+        notification.setCreatedAt(java.time.LocalDateTime.now());
+
+        notificationRepository.save(notification);
+
+        // Send real-time notification
+        sendRealtimeNotification(userId, notification);
+    }
+
     public List<Notification> getUserNotifications(Long userId) {
         return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }

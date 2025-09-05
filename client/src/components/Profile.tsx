@@ -158,6 +158,8 @@ const Profile: React.FC = () => {
   const [locationSuggestions, setLocationSuggestions] = useState<LocationSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
+  const [profilePictureUrl, setProfilePictureUrl] = useState<string>("");
+  const [uploadingPicture, setUploadingPicture] = useState(false);
   const locationInputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
 
@@ -215,6 +217,9 @@ const Profile: React.FC = () => {
         foodPreferences: bio.foodPreferences ? bio.foodPreferences.split(", ").filter(Boolean) : [],
         lifestyle: bio.lifestyle || "",
       }));
+
+      // Set profile picture URL
+      setProfilePictureUrl(profile.profilePictureUrl || "");
     } catch (error) {
       console.error("Failed to fetch profile:", error);
     }
@@ -322,6 +327,59 @@ const Profile: React.FC = () => {
     }
   };
 
+  const handlePictureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setMessage("Please select an image file.");
+      return;
+    }
+
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("File size must be less than 5MB.");
+      return;
+    }
+
+    setUploadingPicture(true);
+    setMessage("");
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await axios.post("/me/profile/picture", formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      setProfilePictureUrl(response.data.profilePictureUrl);
+      setMessage("Profile picture updated successfully!");
+    } catch (error) {
+      setMessage("Failed to upload profile picture. Please try again.");
+    } finally {
+      setUploadingPicture(false);
+    }
+  };
+
+  const handleRemovePicture = async () => {
+    setUploadingPicture(true);
+    setMessage("");
+
+    try {
+      await axios.delete("/me/profile/picture");
+      setProfilePictureUrl("");
+      setMessage("Profile picture removed successfully!");
+    } catch (error) {
+      setMessage("Failed to remove profile picture. Please try again.");
+    } finally {
+      setUploadingPicture(false);
+    }
+  };
+
   const renderCheckboxGroup = (
     title: string,
     options: string[],
@@ -394,7 +452,51 @@ const Profile: React.FC = () => {
                 placeholder="Tell others about yourself..."
               />
             </div>
+          </div>
 
+          <div className="form-section">
+            <h3>Profile Picture</h3>
+            <div className="profile-picture-section">
+              <div className="current-picture">
+                <div className="picture-preview">
+                  {profilePictureUrl ? (
+                    <div className="picture-container">
+                      <img src={`http://localhost:8080${profilePictureUrl}`} alt="Profile" className="profile-image" />
+                      <div className="picture-status success">✓ Picture uploaded</div>
+                    </div>
+                  ) : (
+                    <div className="default-avatar">👤</div>
+                  )}
+                </div>
+                <div className="picture-actions">
+                  <label htmlFor="picture-upload" className="upload-btn">
+                    {uploadingPicture ? "Uploading..." : (profilePictureUrl ? "Upload New Picture" : "Upload Picture")}
+                  </label>
+                  <input
+                    id="picture-upload"
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePictureUpload}
+                    style={{ display: 'none' }}
+                    disabled={uploadingPicture}
+                  />
+                  {profilePictureUrl && (
+                    <button
+                      type="button"
+                      onClick={handleRemovePicture}
+                      className="remove-btn"
+                      disabled={uploadingPicture}
+                    >
+                      Remove Picture
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="form-section">
+            <h3>Personal Details</h3>
             <div className="form-row">
               <div className="form-group">
                 <label htmlFor="age">Age</label>

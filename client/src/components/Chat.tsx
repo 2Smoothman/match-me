@@ -3,19 +3,34 @@ import Navigation from "./Navigation";
 import { chatService, ChatResponse, Message } from "../services/chatService";
 import { webSocketService } from "../services/websocketService";
 import { useAuth } from "../contexts/AuthContext";
+import axios from "axios";
 import "./Chat.css";
+
+interface ConnectedUser {
+  id: number;
+  firstName: string;
+  lastName: string;
+  profilePictureUrl?: string;
+  isOnline: boolean;
+}
 
 const Chat: React.FC = () => {
   const { user } = useAuth();
   const [chats, setChats] = useState<ChatResponse[]>([]);
+  const [connectedUsers, setConnectedUsers] = useState<ConnectedUser[]>([]);
   const [selectedChat, setSelectedChat] = useState<ChatResponse | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showConnectedUsers, setShowConnectedUsers] = useState(false);
+  const [typingUsers, setTypingUsers] = useState<Set<number>>(new Set());
+  const [isTyping, setIsTyping] = useState(false);
+  const [typingTimeout, setTypingTimeout] = useState<NodeJS.Timeout | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadChats();
+    loadConnectedUsers();
     connectWebSocket();
 
     return () => {
@@ -36,35 +51,53 @@ const Chat: React.FC = () => {
       if (token) {
         await webSocketService.connect(token);
 
-        // Subscribe to user messages for real-time updates
+        // Subscribe to user messages for real-time updates (only for notifications)
         webSocketService.subscribeToUserMessages((message: Message) => {
-          setChats((prevChats) => {
-            return prevChats.map((chat) => {
-              if (chat.id === message.chatId) {
-                const updatedMessages = [...chat.messages, message];
-                return {
-                  ...chat,
-                  messages: updatedMessages,
-                  lastMessage: message.content,
-                  lastMessageAt: message.createdAt,
-                  unreadCount: message.senderId !== user?.id ? chat.unreadCount + 1 : chat.unreadCount,
-                };
-              }
-              return chat;
-            });
-          });
+          console.log("Received message via user queue:", message);
 
-          // Update selected chat if it's the current one
-          if (selectedChat && selectedChat.id === message.chatId) {
-            setSelectedChat((prev) => {
-              if (prev) {
-                return {
-                  ...prev,
-                  messages: [...prev.messages, message],
-                };
-              }
-              return prev;
+          // Only update if this is a message from another user (not our own)
+          if (message.senderId !== user?.id) {
+            // Update chats list
+            setChats((prevChats) => {
+              return prevChats.map((chat) => {
+                if (chat.id === message.chatId) {
+                  // Check if message already exists (to avoid duplicates)
+                  const messageExists = chat.messages.some(m => m.id === message.id);
+                  if (messageExists) {
+                    return chat;
+                  }
+
+                  const updatedMessages = [...chat.messages, message]; // Add to end for chronological order
+                  return {
+                    ...chat,
+                    messages: updatedMessages,
+                    lastMessage: message.content,
+                    lastMessageAt: message.createdAt,
+                    unreadCount: chat.unreadCount + 1,
+                  };
+                }
+                return chat;
+              });
             });
+
+            // Update selected chat if it's the current one
+            if (selectedChat && selectedChat.id === message.chatId) {
+              setSelectedChat((prev) => {
+                if (prev) {
+                  // Check if message already exists (to avoid duplicates)
+                  const messageExists = prev.messages.some(m => m.id === message.id);
+                  if (messageExists) {
+                    return prev;
+                  }
+
+                  return {
+                    ...prev,
+                    messages: [...prev.messages, message], // Add to end for chronological order
+                  };
+                }
+                return prev;
+              });
+            }
           }
         });
 
@@ -90,6 +123,35 @@ const Chat: React.FC = () => {
     }
   };
 
+  const loadConnectedUsers = async () => {
+    try {
+      const response = await axios.get('/chats/connected-users');
+      setConnectedUsers(response.data);
+    } catch (error) {
+      console.error("Error loading connected users:", error);
+    }
+  };
+
+  const startChatWithUser = async (userId: number) => {
+    try {
+      const chat = await chatService.getChatWithUser(userId);
+      setSelectedChat(chat);
+      setShowConnectedUsers(false);
+
+      // Add to chats list if not already there
+      setChats(prevChats => {
+        const exists = prevChats.some(chat => chat.id === chat.id);
+        if (!exists) {
+          return [chat, ...prevChats];
+        }
+        return prevChats;
+      });
+    } catch (error) {
+      setError("Failed to start chat");
+      console.error("Error starting chat:", error);
+    }
+  };
+
   const selectChat = async (chat: ChatResponse) => {
     // Unsubscribe from previous chat if any
     if (selectedChat) {
@@ -101,15 +163,80 @@ const Chat: React.FC = () => {
 
     // Subscribe to the new chat for real-time messages
     webSocketService.subscribeToChat(chat.id, (message: Message) => {
-      setSelectedChat((prev) => {
-        if (prev && prev.id === message.chatId) {
-          return {
-            ...prev,
-            messages: [...prev.messages, message],
-          };
-        }
-        return prev;
-      });
+      console.log("Received message via chat topic:", message);
+
+      // If this is our own message, replace the optimistic message
+      if (message.senderId === user?.id) {
+        setSelectedChat((prev) => {
+          if (prev && prev.id === message.chatId) {
+            // Replace optimistic message with real one
+            const updatedMessages = prev.messages.map(m =>
+              m.id < 0 && m.senderId === user?.id && m.content === message.content
+                ? message
+                : m
+            );
+
+            return {
+              ...prev,
+              messages: updatedMessages,
+            };
+          }
+          return prev;
+        });
+      } else {
+        // Only add message if it's from another user (not our own)
+        setSelectedChat((prev) => {
+          if (prev && prev.id === message.chatId) {
+            // Check if message already exists (to avoid duplicates)
+            const messageExists = prev.messages.some(m => m.id === message.id);
+            if (messageExists) {
+              return prev;
+            }
+
+            return {
+              ...prev,
+              messages: [...prev.messages, message], // Add to end for chronological order
+            };
+          }
+          return prev;
+        });
+
+        // Also update the chats list
+        setChats((prevChats) => {
+          return prevChats.map((c) => {
+            if (c.id === message.chatId) {
+              const messageExists = c.messages.some(m => m.id === message.id);
+              if (messageExists) {
+                return c;
+              }
+
+              return {
+                ...c,
+                messages: [...c.messages, message], // Add to end for chronological order
+                lastMessage: message.content,
+                lastMessageAt: message.createdAt,
+                unreadCount: c.unreadCount + 1,
+              };
+            }
+            return c;
+          });
+        });
+      }
+    });
+
+    // Subscribe to typing indicators for this chat
+    webSocketService.subscribeToTyping(chat.id, (typingData: any) => {
+      if (typingData.userId !== user?.id) {
+        setTypingUsers((prev) => {
+          const newSet = new Set(prev);
+          if (typingData.isTyping) {
+            newSet.add(typingData.userId);
+          } else {
+            newSet.delete(typingData.userId);
+          }
+          return newSet;
+        });
+      }
     });
 
     // Mark messages as read
@@ -130,13 +257,60 @@ const Chat: React.FC = () => {
       content: newMessage.trim(),
     };
 
+    // Store message content before clearing input
+    const messageContent = newMessage.trim();
+
     try {
+      // Clear the input immediately for better UX
+      setNewMessage("");
+
+      // Stop typing indicator
+      if (isTyping) {
+        webSocketService.sendTypingStatus(selectedChat.id, false);
+        setIsTyping(false);
+      }
+
       // Send via WebSocket for real-time delivery
       webSocketService.sendMessage(messageRequest);
-      setNewMessage("");
+
+      // Optimistically add the message to the UI immediately
+      const optimisticMessage: Message = {
+        id: -Date.now(), // Negative ID to distinguish from real messages
+        chatId: selectedChat.id,
+        senderId: user?.id || 0,
+        senderName: `${user?.firstName} ${user?.lastName}`,
+        content: messageContent,
+        isRead: false,
+        createdAt: new Date().toISOString(),
+      };
+
+      // Update selected chat immediately (add to end for chronological order)
+      setSelectedChat(prev => {
+        if (prev) {
+          return {
+            ...prev,
+            messages: [...prev.messages, optimisticMessage],
+            lastMessage: messageContent,
+            lastMessageAt: optimisticMessage.createdAt,
+          };
+        }
+        return prev;
+      });
+
+      // Update chats list
+      setChats(prevChats =>
+        prevChats.map(chat =>
+          chat.id === selectedChat.id
+            ? { ...chat, lastMessage: messageContent, lastMessageAt: optimisticMessage.createdAt }
+            : chat
+        )
+      );
+
     } catch (error) {
       setError("Failed to send message");
       console.error("Error sending message:", error);
+      // Restore the message if sending failed
+      setNewMessage(messageContent);
     }
   };
 
@@ -145,6 +319,31 @@ const Chat: React.FC = () => {
       e.preventDefault();
       sendMessage();
     }
+  };
+
+  const handleTyping = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setNewMessage(e.target.value);
+
+    if (!selectedChat) return;
+
+    // Send typing indicator
+    if (!isTyping) {
+      webSocketService.sendTypingStatus(selectedChat.id, true);
+      setIsTyping(true);
+    }
+
+    // Clear existing timeout
+    if (typingTimeout) {
+      clearTimeout(typingTimeout);
+    }
+
+    // Set new timeout to stop typing indicator
+    const timeout = setTimeout(() => {
+      webSocketService.sendTypingStatus(selectedChat.id, false);
+      setIsTyping(false);
+    }, 1000);
+
+    setTypingTimeout(timeout);
   };
 
   const scrollToBottom = () => {
@@ -168,26 +367,70 @@ const Chat: React.FC = () => {
       <div className="page-content">
         <div className="chat-container">
           <div className="chat-sidebar">
-            <h2>Chats</h2>
-            {chats.length === 0 ? (
-              <p className="no-chats">No chats yet. Connect with someone to start chatting!</p>
-            ) : (
-              <div className="chat-list">
-                {chats.map((chat) => (
-                  <div
-                    key={chat.id}
-                    className={`chat-item ${selectedChat?.id === chat.id ? "active" : ""}`}
-                    onClick={() => selectChat(chat)}
-                  >
-                    <div className="chat-info">
-                      <h3>{chat.otherUserName}</h3>
-                      <p className="last-message">{chat.lastMessage || "No messages yet"}</p>
-                    </div>
-                    {chat.unreadCount > 0 && <span className="unread-badge">{chat.unreadCount}</span>}
+            <div className="chat-header">
+              <h2>Chats</h2>
+              <button
+                className="new-chat-btn"
+                onClick={() => setShowConnectedUsers(!showConnectedUsers)}
+              >
+                {showConnectedUsers ? "Hide" : "New Chat"}
+              </button>
+            </div>
+
+            {showConnectedUsers && (
+              <div className="connected-users-section">
+                <h3>Start a new chat</h3>
+                {connectedUsers.length === 0 ? (
+                  <p className="no-connections">No connections yet. Connect with someone first!</p>
+                ) : (
+                  <div className="connected-users-list">
+                    {connectedUsers.map((connectedUser) => (
+                      <div
+                        key={connectedUser.id}
+                        className="connected-user-item"
+                        onClick={() => startChatWithUser(connectedUser.id)}
+                      >
+                        <div className="user-avatar">
+                          {connectedUser.profilePictureUrl && connectedUser.profilePictureUrl !== "👤" ? (
+                            <img src={`http://localhost:8080${connectedUser.profilePictureUrl}`} alt={`${connectedUser.firstName}'s profile`} />
+                          ) : (
+                            <div className="default-avatar">👤</div>
+                          )}
+                          {connectedUser.isOnline && <span className="online-indicator"></span>}
+                        </div>
+                        <div className="user-info">
+                          <h4>{connectedUser.firstName} {connectedUser.lastName}</h4>
+                          <span className="start-chat-text">Start chat</span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             )}
+
+            <div className="existing-chats-section">
+              <h3>Your conversations</h3>
+              {chats.length === 0 ? (
+                <p className="no-chats">No chats yet. Start a conversation with someone!</p>
+              ) : (
+                <div className="chat-list">
+                  {chats.map((chat) => (
+                    <div
+                      key={chat.id}
+                      className={`chat-item ${selectedChat?.id === chat.id ? "active" : ""}`}
+                      onClick={() => selectChat(chat)}
+                    >
+                      <div className="chat-info">
+                        <h4>{chat.otherUserName}</h4>
+                        <p className="last-message">{chat.lastMessage || "No messages yet"}</p>
+                      </div>
+                      {chat.unreadCount > 0 && <span className="unread-badge">{chat.unreadCount}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="chat-main">
@@ -199,31 +442,71 @@ const Chat: React.FC = () => {
 
                 <div className="messages-container">
                   {selectedChat.messages.length === 0 ? (
-                    <p className="no-messages">No messages yet. Start the conversation!</p>
+                    <div className="no-messages">
+                      <div className="no-messages-icon">💬</div>
+                      <p>No messages yet. Start the conversation!</p>
+                    </div>
                   ) : (
                     selectedChat.messages.map((message) => (
                       <div key={message.id} className={`message ${message.senderId === user?.id ? "sent" : "received"}`}>
                         <div className="message-content">
-                          <p>{message.content}</p>
-                          <span className="message-time">{new Date(message.createdAt).toLocaleTimeString()}</span>
+                          {message.senderId !== user?.id && (
+                            <div className="message-avatar">
+                              <div className="default-avatar">👤</div>
+                            </div>
+                          )}
+                          <div className="message-bubble">
+                            <p>{message.content}</p>
+                          </div>
+                          <div className="message-meta">
+                            <span className="message-time">{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            {message.senderId === user?.id && (
+                              <span className={`message-status ${message.isRead ? 'read' : 'sent'}`}>
+                                {message.isRead ? '✓✓' : '✓'}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))
                   )}
                   <div ref={messagesEndRef} />
+
+                  {/* Typing indicators */}
+                  {typingUsers.size > 0 && (
+                    <div className="typing-indicator">
+                      <div className="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                      </div>
+                      <span className="typing-text">
+                        {Array.from(typingUsers).map(() => {
+                          return 'Someone';
+                        }).join(', ')} {typingUsers.size === 1 ? 'is' : 'are'} typing...
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="message-input">
-                  <textarea
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    placeholder="Type your message..."
-                    rows={1}
-                  />
-                  <button onClick={sendMessage} disabled={!newMessage.trim()}>
-                    Send
-                  </button>
+                  <div className="input-container">
+                    <textarea
+                      value={newMessage}
+                      onChange={handleTyping}
+                      onKeyPress={handleKeyPress}
+                      placeholder="Type your message..."
+                      rows={1}
+                      className="message-textarea"
+                    />
+                    <button
+                      onClick={sendMessage}
+                      disabled={!newMessage.trim()}
+                      className="send-button"
+                    >
+                      <span className="send-icon">➤</span>
+                    </button>
+                  </div>
                 </div>
               </>
             ) : (

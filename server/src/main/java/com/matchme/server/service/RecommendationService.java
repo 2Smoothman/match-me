@@ -1,9 +1,12 @@
 package com.matchme.server.service;
 
 import com.matchme.server.dto.RecommendationResponse;
+import com.matchme.server.dto.RecommendationPreferencesResponse;
 import com.matchme.server.entity.Recommendation;
+import com.matchme.server.entity.RecommendationPreferences;
 import com.matchme.server.entity.User;
 import com.matchme.server.repository.ConnectionRepository;
+import com.matchme.server.repository.RecommendationPreferencesRepository;
 import com.matchme.server.repository.RecommendationRepository;
 import com.matchme.server.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +30,9 @@ public class RecommendationService {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private RecommendationPreferencesRepository preferencesRepository;
 
     public List<RecommendationResponse> getRecommendations() {
         User currentUser = userService.getCurrentUser();
@@ -57,6 +63,52 @@ public class RecommendationService {
             recommendation.get().setDismissed(true);
             recommendationRepository.save(recommendation.get());
         }
+    }
+
+    public RecommendationPreferencesResponse getRecommendationPreferences() {
+        User currentUser = userService.getCurrentUser();
+        RecommendationPreferences preferences = preferencesRepository.findByUserId(currentUser.getId())
+                .orElseGet(() -> {
+                    RecommendationPreferences defaultPrefs = getDefaultPreferences(currentUser);
+                    return preferencesRepository.save(defaultPrefs);
+                });
+        return RecommendationPreferencesResponse.fromPreferences(preferences);
+    }
+
+    public RecommendationPreferencesResponse updateRecommendationPreferences(
+            RecommendationPreferencesResponse preferencesRequest) {
+        User currentUser = userService.getCurrentUser();
+
+        // Validate that weights sum to 1.0 (or close to it)
+        double totalWeight = preferencesRequest.getAgeWeight() +
+                preferencesRequest.getInterestsWeight() +
+                preferencesRequest.getMusicWeight() +
+                preferencesRequest.getFoodWeight() +
+                preferencesRequest.getLifestyleWeight();
+
+        if (Math.abs(totalWeight - 1.0) > 0.01) {
+            throw new RuntimeException("Weights must sum to 1.0 (100%)");
+        }
+
+        RecommendationPreferences preferences = preferencesRepository.findByUserId(currentUser.getId())
+                .orElseGet(() -> {
+                    RecommendationPreferences newPrefs = new RecommendationPreferences();
+                    newPrefs.setUser(currentUser);
+                    return newPrefs;
+                });
+
+        preferences.setAgeWeight(preferencesRequest.getAgeWeight());
+        preferences.setInterestsWeight(preferencesRequest.getInterestsWeight());
+        preferences.setMusicWeight(preferencesRequest.getMusicWeight());
+        preferences.setFoodWeight(preferencesRequest.getFoodWeight());
+        preferences.setLifestyleWeight(preferencesRequest.getLifestyleWeight());
+
+        preferences = preferencesRepository.save(preferences);
+
+        // Clear existing recommendations to regenerate with new weights
+        clearExistingActiveRecommendations(currentUser.getId());
+
+        return RecommendationPreferencesResponse.fromPreferences(preferences);
     }
 
     private void generateRecommendations(User user) {
@@ -111,8 +163,8 @@ public class RecommendationService {
             System.out.println("Match score with " + potentialMatch.getFirstName() + " " + potentialMatch.getLastName()
                     + ": " + matchScore);
 
-            // Only create recommendation if match score is above threshold (60%)
-            if (matchScore >= 0.6) {
+            // Only create recommendation if match score is above threshold (30%)
+            if (matchScore >= 0.3) {
                 Recommendation recommendation = new Recommendation();
                 recommendation.setUser(user);
                 recommendation.setRecommendedUser(potentialMatch);
@@ -127,47 +179,62 @@ public class RecommendationService {
     }
 
     private double calculateMatchScore(User user1, User user2) {
-        double score = 0.0;
-        int factors = 0;
+        // Get user's custom preferences or use defaults
+        RecommendationPreferences preferences = preferencesRepository.findByUserId(user1.getId())
+                .orElse(getDefaultPreferences(user1));
 
-        // Age compatibility (20% weight)
+        double score = 0.0;
+        double totalWeight = 0.0;
+
+        // Age compatibility
         if (user1.getAge() != null && user2.getAge() != null) {
             int ageDiff = Math.abs(user1.getAge() - user2.getAge());
             double ageScore = Math.max(0, 1.0 - (ageDiff / 20.0)); // Decreases as age difference increases
-            score += ageScore * 0.2;
-            factors++;
+            score += ageScore * preferences.getAgeWeight();
+            totalWeight += preferences.getAgeWeight();
         }
 
-        // Interests similarity (45% weight) - now includes former hobbies
+        // Interests similarity
         if (user1.getInterests() != null && user2.getInterests() != null) {
             double interestScore = calculateTextSimilarity(user1.getInterests(), user2.getInterests());
-            score += interestScore * 0.45;
-            factors++;
+            score += interestScore * preferences.getInterestsWeight();
+            totalWeight += preferences.getInterestsWeight();
         }
 
-        // Music preferences similarity (15% weight)
+        // Music preferences similarity
         if (user1.getMusicPreferences() != null && user2.getMusicPreferences() != null) {
             double musicScore = calculateTextSimilarity(user1.getMusicPreferences(), user2.getMusicPreferences());
-            score += musicScore * 0.15;
-            factors++;
+            score += musicScore * preferences.getMusicWeight();
+            totalWeight += preferences.getMusicWeight();
         }
 
-        // Food preferences similarity (10% weight)
+        // Food preferences similarity
         if (user1.getFoodPreferences() != null && user2.getFoodPreferences() != null) {
             double foodScore = calculateTextSimilarity(user1.getFoodPreferences(), user2.getFoodPreferences());
-            score += foodScore * 0.1;
-            factors++;
+            score += foodScore * preferences.getFoodWeight();
+            totalWeight += preferences.getFoodWeight();
         }
 
-        // Lifestyle similarity (10% weight)
+        // Lifestyle similarity
         if (user1.getLifestyle() != null && user2.getLifestyle() != null) {
             double lifestyleScore = calculateTextSimilarity(user1.getLifestyle(), user2.getLifestyle());
-            score += lifestyleScore * 0.1;
-            factors++;
+            score += lifestyleScore * preferences.getLifestyleWeight();
+            totalWeight += preferences.getLifestyleWeight();
         }
 
-        // Normalize score based on available factors
-        return factors > 0 ? score / (factors * 0.2) : 0.0; // Adjust for weighted average
+        // Normalize score based on total weight
+        return totalWeight > 0 ? score / totalWeight : 0.0;
+    }
+
+    private RecommendationPreferences getDefaultPreferences(User user) {
+        RecommendationPreferences preferences = new RecommendationPreferences();
+        preferences.setUser(user);
+        preferences.setAgeWeight(0.2);
+        preferences.setInterestsWeight(0.45);
+        preferences.setMusicWeight(0.15);
+        preferences.setFoodWeight(0.1);
+        preferences.setLifestyleWeight(0.1);
+        return preferences;
     }
 
     private double calculateTextSimilarity(String text1, String text2) {

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
+import { webSocketService } from '../services/websocketService';
 import './NotificationBell.css';
 
 interface Notification {
@@ -20,13 +21,37 @@ const NotificationBell: React.FC = () => {
     const [unreadCount, setUnreadCount] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         if (user) {
             fetchNotifications();
             fetchUnreadCount();
+
+            // Subscribe to real-time notifications
+            webSocketService.subscribeToNotifications((notification) => {
+                setNotifications(prev => [notification, ...prev]);
+                setUnreadCount(prev => prev + 1);
+            });
         }
     }, [user]);
+
+    // Handle click outside to close dropdown
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [isOpen]);
 
     const fetchNotifications = async () => {
         try {
@@ -107,7 +132,7 @@ const NotificationBell: React.FC = () => {
             </button>
 
             {isOpen && (
-                <div className="notification-dropdown">
+                <div className="notification-dropdown" ref={dropdownRef}>
                     <div className="notification-header">
                         <h3>Notifications</h3>
                         {unreadCount > 0 && (

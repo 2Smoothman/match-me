@@ -7,15 +7,19 @@ import com.matchme.server.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
 @CrossOrigin(origins = "http://localhost:5173")
 public class UserController {
-    
+
     @Autowired
     private UserService userService;
-    
+
     // /users/{id} endpoint
     @GetMapping("/users/{id}")
     public ResponseEntity<UserProfileResponse> getUserById(@PathVariable Long id) {
@@ -26,7 +30,7 @@ public class UserController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     // /users/{id}/profile endpoint
     @GetMapping("/users/{id}/profile")
     public ResponseEntity<UserProfileResponse> getUserProfile(@PathVariable Long id) {
@@ -37,7 +41,7 @@ public class UserController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     // /users/{id}/bio endpoint
     @GetMapping("/users/{id}/bio")
     public ResponseEntity<UserBioResponse> getUserBio(@PathVariable Long id) {
@@ -48,7 +52,7 @@ public class UserController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     // /me endpoint
     @GetMapping("/me")
     public ResponseEntity<UserProfileResponse> getCurrentUser() {
@@ -59,7 +63,7 @@ public class UserController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     // /me/profile endpoint
     @GetMapping("/me/profile")
     public ResponseEntity<UserProfileResponse> getCurrentUserProfile() {
@@ -70,7 +74,7 @@ public class UserController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     // /profile endpoint (alias for /me/profile for compatibility)
     @GetMapping("/profile")
     public ResponseEntity<UserProfileResponse> getProfile() {
@@ -81,7 +85,7 @@ public class UserController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     // /me/bio endpoint
     @GetMapping("/me/bio")
     public ResponseEntity<UserBioResponse> getCurrentUserBio() {
@@ -92,7 +96,7 @@ public class UserController {
             return ResponseEntity.notFound().build();
         }
     }
-    
+
     // Update profile endpoint
     @PutMapping("/me/profile")
     public ResponseEntity<UserProfileResponse> updateProfile(@RequestBody User profileUpdate) {
@@ -103,4 +107,28 @@ public class UserController {
             return ResponseEntity.badRequest().build();
         }
     }
-} 
+
+    // Upload profile picture endpoint
+    @PostMapping("/me/profile/picture")
+    public ResponseEntity<Map<String, String>> uploadProfilePicture(@RequestParam("file") MultipartFile file) {
+        try {
+            String pictureUrl = userService.uploadProfilePicture(file);
+            Map<String, String> response = new HashMap<>();
+            response.put("profilePictureUrl", pictureUrl);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    // Remove profile picture endpoint
+    @DeleteMapping("/me/profile/picture")
+    public ResponseEntity<Void> removeProfilePicture() {
+        try {
+            userService.removeProfilePicture();
+            return ResponseEntity.ok().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+}

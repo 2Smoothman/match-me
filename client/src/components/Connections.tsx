@@ -164,7 +164,7 @@ const Connections: React.FC = () => {
                           <div className="default-avatar">👤</div>
                         ) : (
                           <img
-                            src={user.profilePictureUrl}
+                            src={`http://localhost:8080${user.profilePictureUrl}`}
                             alt={`${user.firstName}'s profile`}
                             onError={(e) => {
                               const target = e.currentTarget as HTMLImageElement;
@@ -226,7 +226,7 @@ const Connections: React.FC = () => {
                           <div className="default-avatar">👤</div>
                         ) : (
                           <img
-                            src={request.requester.profilePictureUrl}
+                            src={`http://localhost:8080${request.requester.profilePictureUrl}`}
                             alt={`${request.requester.firstName}'s profile`}
                             onError={(e) => {
                               const target = e.currentTarget as HTMLImageElement;

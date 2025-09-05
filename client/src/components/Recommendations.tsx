@@ -45,11 +45,21 @@ const Recommendations: React.FC = () => {
   const [dismissingIds, setDismissingIds] = useState<Set<number>>(new Set());
   const [currentUserLocation, setCurrentUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [distancesCalculated, setDistancesCalculated] = useState(false);
+  const [showPreferences, setShowPreferences] = useState(false);
+  const [preferences, setPreferences] = useState({
+    ageWeight: 0.2,
+    interestsWeight: 0.45,
+    musicWeight: 0.15,
+    foodWeight: 0.1,
+    lifestyleWeight: 0.1,
+  });
+  const [preferencesLoading, setPreferencesLoading] = useState(false);
 
   useEffect(() => {
     console.log("Component mounted, fetching data...");
     fetchCurrentUserLocation();
     fetchRecommendations();
+    fetchPreferences();
   }, []);
 
   useEffect(() => {
@@ -248,6 +258,46 @@ const Recommendations: React.FC = () => {
     return "-- Match";
   };
 
+  const fetchPreferences = async () => {
+    try {
+      const response = await axios.get("/recommendations/preferences");
+      setPreferences(response.data);
+    } catch (error) {
+      console.error("Failed to fetch preferences:", error);
+    }
+  };
+
+  const updatePreferences = async () => {
+    setPreferencesLoading(true);
+    try {
+      await axios.put("/recommendations/preferences", preferences);
+      setShowPreferences(false);
+      // Refresh recommendations with new weights
+      await fetchRecommendations();
+    } catch (error) {
+      console.error("Failed to update preferences:", error);
+    } finally {
+      setPreferencesLoading(false);
+    }
+  };
+
+  const handlePreferenceChange = (key: string, value: number) => {
+    setPreferences(prev => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+
+  const resetToDefaults = () => {
+    setPreferences({
+      ageWeight: 0.2,
+      interestsWeight: 0.45,
+      musicWeight: 0.15,
+      foodWeight: 0.1,
+      lifestyleWeight: 0.1,
+    });
+  };
+
   if (!user?.profileCompleted) {
     return (
       <div className="recommendations-page">
@@ -285,10 +335,117 @@ const Recommendations: React.FC = () => {
       <Navigation />
       <div className="page-content">
         <div className="recommendations-header">
-          <h1>Recommended for You</h1>
-          <p>Based on your interests, preferences, and location</p>
+          <div className="header-content">
+            <div>
+              <h1>Recommended for You</h1>
+              <p>Based on your interests, preferences, and location</p>
+            </div>
+            <button 
+              className="preferences-btn"
+              onClick={() => setShowPreferences(!showPreferences)}
+            >
+              ⚙️ Customize Algorithm
+            </button>
+          </div>
           {error && <div className="error-message">{error}</div>}
         </div>
+
+        {showPreferences && (
+          <div className="preferences-panel">
+            <h3>Customize Recommendation Weights</h3>
+            <p>Adjust how much each factor influences your matches (must total 100%)</p>
+            
+            <div className="preferences-grid">
+              <div className="preference-item">
+                <label>Age Compatibility</label>
+                <div className="slider-container">
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={preferences.ageWeight}
+                    onChange={(e) => handlePreferenceChange('ageWeight', parseFloat(e.target.value))}
+                  />
+                  <span>{Math.round(preferences.ageWeight * 100)}%</span>
+                </div>
+              </div>
+              
+              <div className="preference-item">
+                <label>Interests</label>
+                <div className="slider-container">
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={preferences.interestsWeight}
+                    onChange={(e) => handlePreferenceChange('interestsWeight', parseFloat(e.target.value))}
+                  />
+                  <span>{Math.round(preferences.interestsWeight * 100)}%</span>
+                </div>
+              </div>
+              
+              <div className="preference-item">
+                <label>Music Preferences</label>
+                <div className="slider-container">
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={preferences.musicWeight}
+                    onChange={(e) => handlePreferenceChange('musicWeight', parseFloat(e.target.value))}
+                  />
+                  <span>{Math.round(preferences.musicWeight * 100)}%</span>
+                </div>
+              </div>
+              
+              <div className="preference-item">
+                <label>Food Preferences</label>
+                <div className="slider-container">
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={preferences.foodWeight}
+                    onChange={(e) => handlePreferenceChange('foodWeight', parseFloat(e.target.value))}
+                  />
+                  <span>{Math.round(preferences.foodWeight * 100)}%</span>
+                </div>
+              </div>
+              
+              <div className="preference-item">
+                <label>Lifestyle</label>
+                <div className="slider-container">
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={preferences.lifestyleWeight}
+                    onChange={(e) => handlePreferenceChange('lifestyleWeight', parseFloat(e.target.value))}
+                  />
+                  <span>{Math.round(preferences.lifestyleWeight * 100)}%</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="preferences-actions">
+              <button onClick={resetToDefaults} className="reset-btn">
+                Reset to Defaults
+              </button>
+              <button 
+                onClick={updatePreferences} 
+                className="save-btn"
+                disabled={preferencesLoading}
+              >
+                {preferencesLoading ? "Saving..." : "Save & Refresh"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {recommendations.length === 0 ? (
           <div className="no-recommendations">
@@ -315,7 +472,7 @@ const Recommendations: React.FC = () => {
                       <div className="default-avatar">👤</div>
                     ) : (
                       <img
-                        src={recommendation.profile.profilePictureUrl}
+                        src={`http://localhost:8080${recommendation.profile.profilePictureUrl}`}
                         alt={`${recommendation.profile.firstName}'s profile`}
                         onError={(e) => {
                           const target = e.currentTarget as HTMLImageElement;
