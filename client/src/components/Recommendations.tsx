@@ -113,8 +113,11 @@ const Recommendations: React.FC = () => {
       console.log("Fetching recommendations...");
       // Get recommendations with match scores
       const recommendationResponse = await axios.get("/recommendations");
+      console.log("Raw API response:", recommendationResponse);
+      console.log("Response status:", recommendationResponse.status);
+      console.log("Response data:", recommendationResponse.data);
       const recommendationsData: { userId: number; matchScore: number }[] = recommendationResponse.data;
-      console.log("Recommendations data:", recommendationsData);
+      console.log("Parsed recommendations data:", recommendationsData);
 
       if (recommendationsData.length === 0) {
         setRecommendations([]);
@@ -169,7 +172,13 @@ const Recommendations: React.FC = () => {
       }
     } catch (error) {
       console.error("Failed to fetch recommendations:", error);
-      setError("Failed to load recommendations. Please try again.");
+      console.error("Error details:", {
+        message: error.message,
+        response: error.response,
+        status: error.response?.status,
+        data: error.response?.data
+      });
+      setError("Failed to load recommendations: " + (error.response?.data?.message || error.message));
     } finally {
       setLoading(false);
     }
@@ -183,9 +192,9 @@ const Recommendations: React.FC = () => {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos((currentUserLocation.lat * Math.PI) / 180) *
-        Math.cos((userLat * Math.PI) / 180) *
-        Math.sin(dLng / 2) *
-        Math.sin(dLng / 2);
+      Math.cos((userLat * Math.PI) / 180) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return Math.round(R * c);
   };

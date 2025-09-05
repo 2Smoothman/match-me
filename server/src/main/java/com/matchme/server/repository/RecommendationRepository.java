@@ -11,16 +11,19 @@ import java.util.Optional;
 
 @Repository
 public interface RecommendationRepository extends JpaRepository<Recommendation, Long> {
-    
-    @Query("SELECT r FROM Recommendation r WHERE r.user.id = :userId " +
-           "AND r.isDismissed = false ORDER BY r.matchScore DESC")
-    List<Recommendation> findActiveRecommendations(@Param("userId") Long userId);
-    
-    Optional<Recommendation> findByUserIdAndRecommendedUserId(Long userId, Long recommendedUserId);
-    
-    boolean existsByUserIdAndRecommendedUserId(Long userId, Long recommendedUserId);
-    
-    @Query("SELECT r FROM Recommendation r WHERE r.user.id = :userId " +
-           "AND r.isDismissed = false ORDER BY r.matchScore DESC")
-    List<Recommendation> findTop10Recommendations(@Param("userId") Long userId);
-} 
+
+       @Query("SELECT r FROM Recommendation r WHERE r.user.id = :userId " +
+                     "AND r.isDismissed = false ORDER BY r.matchScore DESC")
+       List<Recommendation> findActiveRecommendations(@Param("userId") Long userId);
+
+       Optional<Recommendation> findByUserIdAndRecommendedUserId(Long userId, Long recommendedUserId);
+
+       boolean existsByUserIdAndRecommendedUserId(Long userId, Long recommendedUserId);
+
+       @Query("SELECT r FROM Recommendation r WHERE r.user.id = :userId " +
+                     "AND r.isDismissed = false ORDER BY r.matchScore DESC")
+       List<Recommendation> findTop10Recommendations(@Param("userId") Long userId);
+
+       @Query("SELECT r FROM Recommendation r WHERE r.user.id = :userId ORDER BY r.createdAt DESC")
+       List<Recommendation> findByUserIdOrderByCreatedAtDesc(@Param("userId") Long userId);
+}

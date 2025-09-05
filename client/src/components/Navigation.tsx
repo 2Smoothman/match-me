@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import NotificationBell from "./NotificationBell";
 import "./Navigation.css";
 
 const Navigation: React.FC = () => {
@@ -40,6 +41,7 @@ const Navigation: React.FC = () => {
       </div>
 
       <div className="nav-user">
+        <NotificationBell />
         <span className="user-name">
           {user?.firstName} {user?.lastName}
         </span>
