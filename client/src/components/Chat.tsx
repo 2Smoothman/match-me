@@ -26,6 +26,31 @@ const Chat: React.FC = () => {
   const [typingUsers, setTypingUsers] = useState<Set<number>>(new Set());
   const [isTyping, setIsTyping] = useState(false);
   const [typingTimeout, setTypingTimeout] = useState<NodeJS.Timeout | null>(null);
+
+  // Helper function to format message date/time
+  const formatMessageTime = (dateString: string) => {
+    const messageDate = new Date(dateString);
+    const today = new Date();
+    const isToday = messageDate.toDateString() === today.toDateString();
+
+    if (isToday) {
+      // Today: show only time (e.g., "2:30 PM")
+      return messageDate.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    } else {
+      // Older: show date and time (e.g., "Dec 15, 2:30 PM")
+      return messageDate.toLocaleDateString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+  };
   const [loadingMoreMessages, setLoadingMoreMessages] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [hasMoreMessages, setHasMoreMessages] = useState(true);
@@ -76,7 +101,8 @@ const Chat: React.FC = () => {
                     messages: updatedMessages,
                     lastMessage: message.content,
                     lastMessageAt: message.createdAt,
-                    unreadCount: chat.unreadCount + 1,
+                    // Only increment unread count for messages from other users
+                    unreadCount: message.senderId !== user?.id ? chat.unreadCount + 1 : chat.unreadCount,
                   };
                 }
                 return chat;
@@ -95,7 +121,7 @@ const Chat: React.FC = () => {
 
                   return {
                     ...prev,
-                    messages: [...prev.messages, message], // Add to end for chronological order
+                    messages: [message, ...prev.messages], // Add to beginning since backend uses desc order
                   };
                 }
                 return prev;
@@ -202,7 +228,7 @@ const Chat: React.FC = () => {
 
             return {
               ...prev,
-              messages: [...prev.messages, message], // Add to end for chronological order
+              messages: [message, ...prev.messages], // Add to beginning since backend uses desc order
             };
           }
           return prev;
@@ -219,10 +245,11 @@ const Chat: React.FC = () => {
 
               return {
                 ...c,
-                messages: [...c.messages, message], // Add to end for chronological order
+                messages: [message, ...c.messages], // Add to beginning since backend uses desc order
                 lastMessage: message.content,
                 lastMessageAt: message.createdAt,
-                unreadCount: c.unreadCount + 1,
+                // Only increment unread count for messages from other users
+                unreadCount: message.senderId !== user?.id ? c.unreadCount + 1 : c.unreadCount,
               };
             }
             return c;
@@ -232,17 +259,24 @@ const Chat: React.FC = () => {
     });
 
     // Subscribe to typing indicators for this chat
+    console.log('DEBUG: Subscribing to typing indicators for chat:', chat.id);
     webSocketService.subscribeToTyping(chat.id, (typingData: any) => {
+      console.log('DEBUG: Received typing data:', typingData, 'current user ID:', user?.id);
       if (typingData.userId !== user?.id) {
+        console.log('DEBUG: Processing typing indicator from user:', typingData.userId, 'isTyping:', typingData.isTyping);
         setTypingUsers((prev) => {
           const newSet = new Set(prev);
           if (typingData.isTyping) {
             newSet.add(typingData.userId);
+            console.log('DEBUG: Added user to typing users. New size:', newSet.size);
           } else {
             newSet.delete(typingData.userId);
+            console.log('DEBUG: Removed user from typing users. New size:', newSet.size);
           }
           return newSet;
         });
+      } else {
+        console.log('DEBUG: Ignoring typing indicator from self');
       }
     });
 
@@ -296,7 +330,7 @@ const Chat: React.FC = () => {
         if (prev) {
           return {
             ...prev,
-            messages: [...prev.messages, optimisticMessage],
+            messages: [optimisticMessage, ...prev.messages], // Add to beginning since backend uses desc order
             lastMessage: messageContent,
             lastMessageAt: optimisticMessage.createdAt,
           };
@@ -331,10 +365,14 @@ const Chat: React.FC = () => {
   const handleTyping = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setNewMessage(e.target.value);
 
-    if (!selectedChat) return;
+    if (!selectedChat) {
+      console.log('DEBUG: No selected chat for typing indicator');
+      return;
+    }
 
     // Send typing indicator
     if (!isTyping) {
+      console.log('DEBUG: Sending typing START for chat:', selectedChat.id);
       webSocketService.sendTypingStatus(selectedChat.id, true);
       setIsTyping(true);
     }
@@ -346,6 +384,7 @@ const Chat: React.FC = () => {
 
     // Set new timeout to stop typing indicator
     const timeout = setTimeout(() => {
+      console.log('DEBUG: Sending typing STOP for chat:', selectedChat.id);
       webSocketService.sendTypingStatus(selectedChat.id, false);
       setIsTyping(false);
     }, 1000);
@@ -362,12 +401,18 @@ const Chat: React.FC = () => {
       const messageData = await chatService.getChatMessages(selectedChat.id, nextPage, 20);
 
       if (messageData.content.length > 0) {
-        // Prepend older messages to the beginning of the array
+        // Add older messages to the end (since we display reversed, older messages go at end)
         setSelectedChat(prev => {
           if (prev) {
+            const allMessages = [...prev.messages, ...messageData.content];
+            // Remove duplicates by ID
+            const uniqueMessages = allMessages.filter((message, index, array) =>
+              array.findIndex(m => m.id === message.id) === index
+            );
+
             return {
               ...prev,
-              messages: [...messageData.content, ...prev.messages]
+              messages: uniqueMessages
             };
           }
           return prev;
@@ -435,7 +480,7 @@ const Chat: React.FC = () => {
                           ) : (
                             <div className="default-avatar">👤</div>
                           )}
-                          {connectedUser.isOnline && <span className="online-indicator"></span>}
+                          <span className={`online-indicator ${connectedUser.isOnline ? 'online' : 'offline'}`}></span>
                         </div>
                         <div className="user-info">
                           <h4>{connectedUser.firstName} {connectedUser.lastName}</h4>
@@ -466,7 +511,7 @@ const Chat: React.FC = () => {
                         ) : (
                           <div className="default-avatar">👤</div>
                         )}
-                        {chat.otherUserIsOnline && <span className="online-indicator"></span>}
+                        <span className={`online-indicator ${chat.otherUserIsOnline ? 'online' : 'offline'}`}></span>
                       </div>
                       <div className="chat-info">
                         <h4>{chat.otherUserName}</h4>
@@ -484,7 +529,22 @@ const Chat: React.FC = () => {
             {selectedChat ? (
               <>
                 <div className="chat-header">
-                  <h2>{selectedChat.otherUserName}</h2>
+                  <div className="chat-header-content">
+                    <div className="chat-user-info">
+                      <div className="chat-user-avatar">
+                        {selectedChat.otherUserProfilePictureUrl && selectedChat.otherUserProfilePictureUrl !== "👤" ? (
+                          <img src={`http://localhost:8080${selectedChat.otherUserProfilePictureUrl}`} alt={`${selectedChat.otherUserName}'s profile`} />
+                        ) : (
+                          <div className="default-avatar">👤</div>
+                        )}
+                        <span className={`online-indicator-chat ${selectedChat.otherUserIsOnline ? 'online' : 'offline'}`}></span>
+                      </div>
+                      <div className="chat-user-details">
+                        <h2>{selectedChat.otherUserName}</h2>
+                        <span className="user-status">{selectedChat.otherUserIsOnline ? 'Online' : 'Offline'}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="messages-container">
@@ -506,37 +566,41 @@ const Chat: React.FC = () => {
                           </button>
                         </div>
                       )}
-                      {selectedChat.messages.map((message) => (
-                        <div key={message.id} className={`message ${message.senderId === user?.id ? "sent" : "received"}`}>
-                          <div className="message-content">
-                            {message.senderId !== user?.id && (
-                              <div className="message-avatar">
-                                {message.senderProfilePictureUrl && message.senderProfilePictureUrl !== "👤" ? (
-                                  <img src={`http://localhost:8080${message.senderProfilePictureUrl}`} alt={`${message.senderName}'s profile`} />
-                                ) : (
-                                  <div className="default-avatar">👤</div>
+                      {selectedChat.messages
+                        .slice()
+                        .reverse()
+                        .map((message) => (
+                          <div key={message.id} className={`message ${message.senderId === user?.id ? "sent" : "received"}`}>
+                            <div className="message-content">
+                              {message.senderId !== user?.id && (
+                                <div className="message-avatar">
+                                  {message.senderProfilePictureUrl && message.senderProfilePictureUrl !== "👤" ? (
+                                    <img src={`http://localhost:8080${message.senderProfilePictureUrl}`} alt={`${message.senderName}'s profile`} />
+                                  ) : (
+                                    <div className="default-avatar">👤</div>
+                                  )}
+                                </div>
+                              )}
+                              <div className="message-bubble">
+                                <p>{message.content}</p>
+                              </div>
+                              <div className="message-meta">
+                                <span className="message-time">{formatMessageTime(message.createdAt)}</span>
+                                {message.senderId === user?.id && (
+                                  <span className={`message-status ${message.isRead ? 'read' : 'sent'}`}>
+                                    {message.isRead ? '✓✓' : '✓'}
+                                  </span>
                                 )}
                               </div>
-                            )}
-                            <div className="message-bubble">
-                              <p>{message.content}</p>
-                            </div>
-                            <div className="message-meta">
-                              <span className="message-time">{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                              {message.senderId === user?.id && (
-                                <span className={`message-status ${message.isRead ? 'read' : 'sent'}`}>
-                                  {message.isRead ? '✓✓' : '✓'}
-                                </span>
-                              )}
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        ))}
                     </>
                   )}
                   <div ref={messagesEndRef} />
 
                   {/* Typing indicators */}
+                  {console.log('DEBUG: typingUsers size:', typingUsers.size, 'users:', Array.from(typingUsers))}
                   {typingUsers.size > 0 && (
                     <div className="typing-indicator">
                       <div className="typing-dots">

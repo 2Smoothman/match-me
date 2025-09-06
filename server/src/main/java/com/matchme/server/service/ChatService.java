@@ -48,9 +48,9 @@ public class ChatService {
 
         return chats.stream()
                 .map(chat -> {
-                    // Get recent messages (last 20) in chronological order (oldest first)
+                    // Get recent messages (last 20) in reverse chronological order (newest first)
                     Pageable pageable = PageRequest.of(0, 20);
-                    Page<Message> messagePage = messageRepository.findByChatIdOrderByCreatedAtAsc(chat.getId(),
+                    Page<Message> messagePage = messageRepository.findByChatIdOrderByCreatedAtDesc(chat.getId(),
                             pageable);
                     List<MessageResponse> messages = messagePage.getContent().stream()
                             .map(MessageResponse::fromMessage)
@@ -83,9 +83,10 @@ public class ChatService {
             chat = chatRepository.save(chat);
         }
 
-        // Get all messages for this chat in chronological order (oldest first)
+        // Get recent messages for this chat in reverse chronological order (newest
+        // first)
         Pageable pageable = PageRequest.of(0, 50);
-        Page<Message> messagePage = messageRepository.findByChatIdOrderByCreatedAtAsc(chat.getId(), pageable);
+        Page<Message> messagePage = messageRepository.findByChatIdOrderByCreatedAtDesc(chat.getId(), pageable);
         List<MessageResponse> messages = messagePage.getContent().stream()
                 .map(MessageResponse::fromMessage)
                 .collect(Collectors.toList());
@@ -176,7 +177,7 @@ public class ChatService {
         }
 
         Pageable pageable = PageRequest.of(page, size);
-        Page<Message> messagePage = messageRepository.findByChatIdOrderByCreatedAtAsc(chatId, pageable);
+        Page<Message> messagePage = messageRepository.findByChatIdOrderByCreatedAtDesc(chatId, pageable);
 
         return messagePage.map(MessageResponse::fromMessage);
     }

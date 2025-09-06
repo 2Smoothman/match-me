@@ -20,7 +20,6 @@ const NotificationBell: React.FC = () => {
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -55,7 +54,11 @@ const NotificationBell: React.FC = () => {
 
     const fetchNotifications = async () => {
         try {
-            const response = await axios.get('/notifications');
+            const response = await axios.get('http://localhost:8080/api/notifications', {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`
+                }
+            });
             setNotifications(response.data);
         } catch (error) {
             console.error('Failed to fetch notifications:', error);
@@ -64,7 +67,11 @@ const NotificationBell: React.FC = () => {
 
     const fetchUnreadCount = async () => {
         try {
-            const response = await axios.get('/notifications/count');
+            const response = await axios.get('http://localhost:8080/api/notifications/count', {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`
+                }
+            });
             setUnreadCount(response.data.count);
         } catch (error) {
             console.error('Failed to fetch unread count:', error);
@@ -73,7 +80,11 @@ const NotificationBell: React.FC = () => {
 
     const markAsRead = async (notificationId: number) => {
         try {
-            await axios.put(`/notifications/${notificationId}/read`);
+            await axios.put(`http://localhost:8080/api/notifications/${notificationId}/read`, {}, {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`
+                }
+            });
             setNotifications(prev =>
                 prev.map(n => n.id === notificationId ? { ...n, isRead: true } : n)
             );
@@ -85,7 +96,11 @@ const NotificationBell: React.FC = () => {
 
     const markAllAsRead = async () => {
         try {
-            await axios.put('/notifications/read-all');
+            await axios.put('http://localhost:8080/api/notifications/read-all', {}, {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem('token')}`
+                }
+            });
             setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
             setUnreadCount(0);
         } catch (error) {

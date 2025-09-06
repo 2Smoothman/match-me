@@ -4,6 +4,7 @@ import com.matchme.server.dto.UserBioResponse;
 import com.matchme.server.dto.UserProfileResponse;
 import com.matchme.server.entity.User;
 import com.matchme.server.repository.UserRepository;
+import com.matchme.server.repository.ConnectionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,9 @@ public class UserService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private ConnectionRepository connectionRepository;
+
     public User getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         return userRepository.findByEmail(email)
@@ -25,14 +29,34 @@ public class UserService {
     }
 
     public UserProfileResponse getUserProfile(Long userId) {
+        User currentUser = getCurrentUser();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        return UserProfileResponse.fromUserForOther(user);
+
+        // Check if users are connected
+        boolean areConnected = connectionRepository.areUsersConnected(currentUser.getId(), userId);
+
+        if (areConnected) {
+            // Show full profile for connected users, but still hide email
+            return UserProfileResponse.fromUserForOther(user);
+        } else {
+            // Show limited profile for non-connected users
+            return UserProfileResponse.fromUserLimited(user);
+        }
     }
 
     public UserBioResponse getUserBio(Long userId) {
+        User currentUser = getCurrentUser();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Check if users are connected - bio should only be visible to connected users
+        boolean areConnected = connectionRepository.areUsersConnected(currentUser.getId(), userId);
+
+        if (!areConnected) {
+            throw new RuntimeException("Bio not accessible - users are not connected");
+        }
+
         return UserBioResponse.fromUser(user);
     }
 
@@ -155,7 +179,8 @@ public class UserService {
 
             // Save file to disk
             java.nio.file.Path filePath = uploadsDir.resolve(filename);
-            java.nio.file.Files.copy(file.getInputStream(), filePath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            java.nio.file.Files.copy(file.getInputStream(), filePath,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 
             // Store the URL path
             String profilePictureUrl = "/uploads/profiles/" + filename;
@@ -172,12 +197,13 @@ public class UserService {
 
     public void removeProfilePicture() {
         User currentUser = getCurrentUser();
-        
+
         // Delete the old file if it exists
         if (currentUser.getProfilePictureUrl() != null && !currentUser.getProfilePictureUrl().isEmpty()) {
             try {
-                java.nio.file.Path oldFilePath = java.nio.file.Paths.get("uploads", "profiles", 
-                    currentUser.getProfilePictureUrl().substring(currentUser.getProfilePictureUrl().lastIndexOf("/") + 1));
+                java.nio.file.Path oldFilePath = java.nio.file.Paths.get("uploads", "profiles",
+                        currentUser.getProfilePictureUrl()
+                                .substring(currentUser.getProfilePictureUrl().lastIndexOf("/") + 1));
                 if (java.nio.file.Files.exists(oldFilePath)) {
                     java.nio.file.Files.delete(oldFilePath);
                 }
@@ -186,7 +212,7 @@ public class UserService {
                 System.err.println("Failed to delete old profile picture: " + e.getMessage());
             }
         }
-        
+
         currentUser.setProfilePictureUrl(null);
         userRepository.save(currentUser);
     }

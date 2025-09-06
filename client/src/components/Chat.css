@@ -43,6 +43,74 @@
   margin: 0;
 }
 
+.chat-header-content {
+  width: 100%;
+}
+
+.chat-user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chat-user-avatar {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.chat-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chat-user-avatar .default-avatar {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f0f0f0;
+  font-size: 18px;
+}
+
+.online-indicator-chat {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.online-indicator-chat.online {
+  background-color: #28a745;
+}
+
+.online-indicator-chat.offline {
+  background-color: transparent;
+  border: 2px solid #ccc;
+}
+
+.chat-user-details h2 {
+  margin: 0 0 4px 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.user-status {
+  font-size: 0.875rem;
+  color: #666;
+  font-weight: 400;
+}
+
 .new-chat-btn {
   background-color: #007bff;
   color: white;
@@ -117,13 +185,22 @@
 
 .online-indicator {
   position: absolute;
-  bottom: 2px;
-  right: 2px;
-  width: 10px;
-  height: 10px;
-  background-color: #28a745;
+  bottom: 0px;
+  right: 0px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  border: 2px solid white;
+  border: 1.5px solid white;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.online-indicator.online {
+  background-color: #28a745;
+}
+
+.online-indicator.offline {
+  background-color: transparent;
+  border: 1.5px solid #ccc;
 }
 
 .user-info h4 {
@@ -791,6 +868,11 @@
   }
 
   .online-indicator {
+    width: 6px;
+    height: 6px;
+  }
+
+  .online-indicator-chat {
     width: 8px;
     height: 8px;
   }
