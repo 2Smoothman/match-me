@@ -163,8 +163,8 @@ public class RecommendationService {
             System.out.println("Match score with " + potentialMatch.getFirstName() + " " + potentialMatch.getLastName()
                     + ": " + matchScore);
 
-            // Only create recommendation if match score is above threshold (30%)
-            if (matchScore >= 0.3) {
+            // Only create recommendation if match score is above threshold (15%)
+            if (matchScore >= 0.15) {
                 Recommendation recommendation = new Recommendation();
                 recommendation.setUser(user);
                 recommendation.setRecommendedUser(potentialMatch);
