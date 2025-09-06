@@ -26,6 +26,9 @@ const Chat: React.FC = () => {
   const [typingUsers, setTypingUsers] = useState<Set<number>>(new Set());
   const [isTyping, setIsTyping] = useState(false);
   const [typingTimeout, setTypingTimeout] = useState<NodeJS.Timeout | null>(null);
+  const [loadingMoreMessages, setLoadingMoreMessages] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hasMoreMessages, setHasMoreMessages] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -137,6 +140,8 @@ const Chat: React.FC = () => {
       const chat = await chatService.getChatWithUser(userId);
       setSelectedChat(chat);
       setShowConnectedUsers(false);
+      setCurrentPage(0);
+      setHasMoreMessages(true);
 
       // Add to chats list if not already there
       setChats(prevChats => {
@@ -160,6 +165,8 @@ const Chat: React.FC = () => {
 
     setSelectedChat(chat);
     setError(null);
+    setCurrentPage(0);
+    setHasMoreMessages(true);
 
     // Subscribe to the new chat for real-time messages
     webSocketService.subscribeToChat(chat.id, (message: Message) => {
@@ -346,6 +353,38 @@ const Chat: React.FC = () => {
     setTypingTimeout(timeout);
   };
 
+  const loadMoreMessages = async () => {
+    if (!selectedChat || loadingMoreMessages || !hasMoreMessages) return;
+
+    setLoadingMoreMessages(true);
+    try {
+      const nextPage = currentPage + 1;
+      const messageData = await chatService.getChatMessages(selectedChat.id, nextPage, 20);
+
+      if (messageData.content.length > 0) {
+        // Prepend older messages to the beginning of the array
+        setSelectedChat(prev => {
+          if (prev) {
+            return {
+              ...prev,
+              messages: [...messageData.content, ...prev.messages]
+            };
+          }
+          return prev;
+        });
+        setCurrentPage(nextPage);
+      }
+
+      // Check if we've reached the last page
+      setHasMoreMessages(!messageData.last);
+    } catch (error) {
+      console.error("Error loading more messages:", error);
+      setError("Failed to load more messages");
+    } finally {
+      setLoadingMoreMessages(false);
+    }
+  };
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -421,6 +460,14 @@ const Chat: React.FC = () => {
                       className={`chat-item ${selectedChat?.id === chat.id ? "active" : ""}`}
                       onClick={() => selectChat(chat)}
                     >
+                      <div className="chat-avatar">
+                        {chat.otherUserProfilePictureUrl && chat.otherUserProfilePictureUrl !== "👤" ? (
+                          <img src={`http://localhost:8080${chat.otherUserProfilePictureUrl}`} alt={`${chat.otherUserName}'s profile`} />
+                        ) : (
+                          <div className="default-avatar">👤</div>
+                        )}
+                        {chat.otherUserIsOnline && <span className="online-indicator"></span>}
+                      </div>
                       <div className="chat-info">
                         <h4>{chat.otherUserName}</h4>
                         <p className="last-message">{chat.lastMessage || "No messages yet"}</p>
@@ -447,28 +494,45 @@ const Chat: React.FC = () => {
                       <p>No messages yet. Start the conversation!</p>
                     </div>
                   ) : (
-                    selectedChat.messages.map((message) => (
-                      <div key={message.id} className={`message ${message.senderId === user?.id ? "sent" : "received"}`}>
-                        <div className="message-content">
-                          {message.senderId !== user?.id && (
-                            <div className="message-avatar">
-                              <div className="default-avatar">👤</div>
-                            </div>
-                          )}
-                          <div className="message-bubble">
-                            <p>{message.content}</p>
-                          </div>
-                          <div className="message-meta">
-                            <span className="message-time">{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                            {message.senderId === user?.id && (
-                              <span className={`message-status ${message.isRead ? 'read' : 'sent'}`}>
-                                {message.isRead ? '✓✓' : '✓'}
-                              </span>
+                    <>
+                      {hasMoreMessages && (
+                        <div className="load-more-container">
+                          <button
+                            className="load-more-btn"
+                            onClick={loadMoreMessages}
+                            disabled={loadingMoreMessages}
+                          >
+                            {loadingMoreMessages ? "Loading..." : "Load More Messages"}
+                          </button>
+                        </div>
+                      )}
+                      {selectedChat.messages.map((message) => (
+                        <div key={message.id} className={`message ${message.senderId === user?.id ? "sent" : "received"}`}>
+                          <div className="message-content">
+                            {message.senderId !== user?.id && (
+                              <div className="message-avatar">
+                                {message.senderProfilePictureUrl && message.senderProfilePictureUrl !== "👤" ? (
+                                  <img src={`http://localhost:8080${message.senderProfilePictureUrl}`} alt={`${message.senderName}'s profile`} />
+                                ) : (
+                                  <div className="default-avatar">👤</div>
+                                )}
+                              </div>
                             )}
+                            <div className="message-bubble">
+                              <p>{message.content}</p>
+                            </div>
+                            <div className="message-meta">
+                              <span className="message-time">{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              {message.senderId === user?.id && (
+                                <span className={`message-status ${message.isRead ? 'read' : 'sent'}`}>
+                                  {message.isRead ? '✓✓' : '✓'}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))
+                      ))}
+                    </>
                   )}
                   <div ref={messagesEndRef} />
 

@@ -44,7 +44,7 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     width: 350px;
     max-height: 400px;
-    z-index: 1000;
+    z-index: 1002;
     overflow: hidden;
 }
 
@@ -157,13 +157,16 @@
 @media (max-width: 768px) {
     .notification-dropdown {
         width: 300px;
-        right: -50px;
+        right: 0;
+        transform: translateX(0);
     }
 }
 
 @media (max-width: 480px) {
     .notification-dropdown {
-        width: 280px;
-        right: -100px;
+        width: calc(100vw - 2rem);
+        right: 0;
+        left: 1rem;
+        transform: none;
     }
 }
