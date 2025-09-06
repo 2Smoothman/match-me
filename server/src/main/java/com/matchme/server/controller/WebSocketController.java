@@ -104,11 +104,14 @@ public class WebSocketController {
     }
 
     @MessageMapping("/chat.typing")
-    public void handleTyping(@Payload Map<String, Object> payload) {
+    public void handleTyping(@Payload Map<String, Object> payload, StompHeaderAccessor headerAccessor) {
         try {
-            Principal principal = SecurityContextHolder.getContext().getAuthentication();
-            if (principal == null)
+            // Get the authenticated user from the WebSocket session
+            Principal principal = headerAccessor.getUser();
+            if (principal == null) {
+                System.err.println("No authenticated user found for typing indicator");
                 return;
+            }
 
             String email = principal.getName();
             User currentUser = userRepository.findByEmail(email)
@@ -116,6 +119,9 @@ public class WebSocketController {
 
             Long chatId = Long.valueOf(payload.get("chatId").toString());
             Boolean isTyping = Boolean.valueOf(payload.get("isTyping").toString());
+
+            System.out.println("Typing indicator from user " + currentUser.getFirstName() + " for chat " + chatId + ": "
+                    + isTyping);
 
             // Send typing status to all participants in the chat
             String topic = "/topic/chat/" + chatId + "/typing";
@@ -125,9 +131,11 @@ public class WebSocketController {
             typingMessage.put("isTyping", isTyping);
 
             messagingTemplate.convertAndSend(topic, typingMessage);
+            System.out.println("Sent typing indicator to topic: " + topic);
 
         } catch (Exception e) {
-            // Handle error silently for typing indicators
+            System.err.println("Error handling typing indicator: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }

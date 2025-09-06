@@ -1,6 +1,7 @@
 package com.matchme.server.dto;
 
 import com.matchme.server.entity.Chat;
+import com.matchme.server.entity.User;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
@@ -28,17 +29,21 @@ public class ChatResponse {
         response.setId(chat.getId());
 
         // Determine the other user
+        User otherUser;
         if (chat.getUser1().getId().equals(currentUserId)) {
+            otherUser = chat.getUser2();
             response.setOtherUserId(chat.getUser2().getId());
             response.setOtherUserName(chat.getUser2().getFirstName() + " " + chat.getUser2().getLastName());
             response.setOtherUserProfilePictureUrl(chat.getUser2().getProfilePictureUrl());
-            response.setOtherUserIsOnline(chat.getUser2().isOnline());
         } else {
+            otherUser = chat.getUser1();
             response.setOtherUserId(chat.getUser1().getId());
             response.setOtherUserName(chat.getUser1().getFirstName() + " " + chat.getUser1().getLastName());
             response.setOtherUserProfilePictureUrl(chat.getUser1().getProfilePictureUrl());
-            response.setOtherUserIsOnline(chat.getUser1().isOnline());
         }
+
+        // Set online status based on recent activity
+        response.setOtherUserIsOnline(isUserCurrentlyActive(otherUser));
 
         response.setLastMessageAt(chat.getLastMessageAt());
         response.setMessages(messages);
@@ -50,5 +55,19 @@ public class ChatResponse {
         }
 
         return response;
+    }
+
+    private static boolean isUserCurrentlyActive(User user) {
+        if (!user.isOnline()) {
+            return false;
+        }
+
+        // Consider user online only if they were active within the last 5 minutes
+        if (user.getLastActive() == null) {
+            return false;
+        }
+
+        LocalDateTime fiveMinutesAgo = LocalDateTime.now().minusMinutes(5);
+        return user.getLastActive().isAfter(fiveMinutesAgo);
     }
 }

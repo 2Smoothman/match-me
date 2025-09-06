@@ -120,11 +120,16 @@ class WebSocketService {
   }
 
   subscribeToTyping(chatId: number, callback: (typingData: any) => void) {
+    console.log('DEBUG: WebSocket subscribeToTyping called:', { chatId, connected: this.isConnected });
     if (this.stompClient && this.isConnected) {
+      console.log('DEBUG: Subscribing to typing topic:', `/topic/chat/${chatId}/typing`);
       this.stompClient.subscribe(`/topic/chat/${chatId}/typing`, (message) => {
+        console.log('DEBUG: Received typing message via WebSocket:', message.body);
         const typingData = JSON.parse(message.body);
         callback(typingData);
       });
+    } else {
+      console.log('DEBUG: Cannot subscribe to typing - WebSocket not connected');
     }
   }
 
@@ -135,11 +140,15 @@ class WebSocketService {
   }
 
   sendTypingStatus(chatId: number, isTyping: boolean) {
+    console.log('DEBUG: WebSocket sendTypingStatus called:', { chatId, isTyping, connected: this.isConnected });
     if (this.stompClient && this.isConnected) {
+      console.log('DEBUG: Sending typing status via WebSocket');
       this.stompClient.send("/app/chat.typing", {}, JSON.stringify({
         chatId: chatId,
         isTyping: isTyping
       }));
+    } else {
+      console.log('DEBUG: Cannot send typing status - WebSocket not connected');
     }
   }
 
