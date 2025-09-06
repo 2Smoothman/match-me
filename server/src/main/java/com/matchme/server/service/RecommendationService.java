@@ -1,6 +1,7 @@
 package com.matchme.server.service;
 
 import com.matchme.server.dto.RecommendationResponse;
+import com.matchme.server.dto.RecommendationWithScoreResponse;
 import com.matchme.server.dto.RecommendationPreferencesResponse;
 import com.matchme.server.entity.Recommendation;
 import com.matchme.server.entity.RecommendationPreferences;
@@ -49,7 +50,26 @@ public class RecommendationService {
 
         return recommendations.stream()
                 .limit(10)
-                .map(r -> new RecommendationResponse(r.getRecommendedUser().getId(), r.getMatchScore()))
+                .map(r -> new RecommendationResponse(r.getRecommendedUser().getId()))
+                .collect(Collectors.toList());
+    }
+
+    public List<RecommendationWithScoreResponse> getRecommendationsWithScores() {
+        User currentUser = userService.getCurrentUser();
+
+        if (!currentUser.isProfileCompleted()) {
+            return new ArrayList<>();
+        }
+
+        // Generate fresh recommendations
+        generateRecommendations(currentUser);
+
+        // Get top 10 recommendations
+        List<Recommendation> recommendations = recommendationRepository.findTop10Recommendations(currentUser.getId());
+
+        return recommendations.stream()
+                .limit(10)
+                .map(r -> new RecommendationWithScoreResponse(r.getRecommendedUser().getId(), r.getMatchScore()))
                 .collect(Collectors.toList());
     }
 

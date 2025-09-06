@@ -7,5 +7,4 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class RecommendationResponse {
     private Long userId;
-    private Double matchScore;
 } 
