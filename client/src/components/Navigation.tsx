@@ -28,7 +28,7 @@ const Navigation: React.FC = () => {
   return (
     <nav className="navigation">
       <div className="nav-brand">
-        <Link to="/dashboard" onClick={closeMobileMenu}>MatchMe</Link>
+        <Link to="/" onClick={closeMobileMenu}>MatchMe</Link>
       </div>
 
       {/* Mobile menu button */}
@@ -81,9 +81,6 @@ const Navigation: React.FC = () => {
               <span className="mobile-user-name">
                 {user?.firstName} {user?.lastName}
               </span>
-              <button className="close-mobile-menu" onClick={closeMobileMenu}>
-                ✕
-              </button>
             </div>
 
             <div className="mobile-nav-links">

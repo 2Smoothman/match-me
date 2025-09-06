@@ -7,6 +7,7 @@ interface Message {
   chatId: number;
   senderId: number;
   senderName: string;
+  senderProfilePictureUrl?: string;
   content: string;
   isRead: boolean;
   createdAt: string;
@@ -21,6 +22,8 @@ interface ChatResponse {
   id: number;
   otherUserId: number;
   otherUserName: string;
+  otherUserProfilePictureUrl?: string;
+  otherUserIsOnline?: boolean;
   lastMessage: string;
   lastMessageAt: string;
   unreadCount: number;
@@ -65,6 +68,14 @@ class ChatService {
         headers: this.getAuthHeaders(),
       }
     );
+  }
+
+  async getChatMessages(chatId: number, page: number = 0, size: number = 20): Promise<{ content: Message[], totalPages: number, totalElements: number, last: boolean }> {
+    const response = await axios.get(`${API_BASE_URL}/chats/${chatId}/messages`, {
+      params: { page, size },
+      headers: this.getAuthHeaders(),
+    });
+    return response.data;
   }
 }
 
