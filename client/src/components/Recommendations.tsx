@@ -126,7 +126,18 @@ const Recommendations: React.FC = () => {
       console.log("Raw API response:", recommendationResponse);
       console.log("Response status:", recommendationResponse.status);
       console.log("Response data:", recommendationResponse.data);
-      const recommendationsData: { userId: number; matchScore: number }[] = recommendationResponse.data;
+
+      // Handle both array and object responses
+      let recommendationsData: { userId: number; matchScore: number }[] = [];
+
+      if (Array.isArray(recommendationResponse.data)) {
+        recommendationsData = recommendationResponse.data;
+      } else if (recommendationResponse.data && Array.isArray(recommendationResponse.data.data)) {
+        recommendationsData = recommendationResponse.data.data;
+      } else if (recommendationResponse.data && Array.isArray(recommendationResponse.data.content)) {
+        recommendationsData = recommendationResponse.data.content;
+      }
+
       console.log("Parsed recommendations data:", recommendationsData);
 
       if (recommendationsData.length === 0) {
@@ -139,19 +150,43 @@ const Recommendations: React.FC = () => {
 
       for (const recommendation of recommendationsData) {
         try {
-          const [profileResponse, bioResponse] = await Promise.all([
-            axios.get(`/users/${recommendation.userId}/profile`),
-            axios.get(`/users/${recommendation.userId}/bio`),
-          ]);
+          console.log(`Processing recommendation:`, recommendation);
+          console.log(`Fetching profile and bio for userId: ${recommendation.userId}`);
+
+          // Fetch profile first (required)
+          const profileResponse = await axios.get(`/users/${recommendation.userId}/profile`);
+          console.log(`Profile response for user ${recommendation.userId}:`, profileResponse.data);
+
+          // Fetch bio (optional - don't fail if it doesn't exist)
+          let bioData = null;
+          try {
+            const bioResponse = await axios.get(`/users/${recommendation.userId}/bio`);
+            bioData = bioResponse.data;
+            console.log(`Bio response for user ${recommendation.userId}:`, bioData);
+          } catch (bioError) {
+            console.log(`No bio data for user ${recommendation.userId}, using defaults`);
+            // Create default bio data structure
+            bioData = {
+              id: recommendation.userId,
+              interests: "",
+              musicPreferences: "",
+              foodPreferences: "",
+              lifestyle: "",
+              gender: profileResponse.data.gender || "",
+              lookingFor: profileResponse.data.lookingFor || "",
+              age: profileResponse.data.age || 0
+            };
+          }
 
           recommendationCards.push({
             profile: profileResponse.data,
-            bio: bioResponse.data,
+            bio: bioData,
             distance: undefined, // Will be calculated after current user location is loaded
             matchScore: recommendation.matchScore,
           });
         } catch (error) {
           console.error(`Failed to fetch data for user ${recommendation.userId}:`, error);
+          console.error(`Error details:`, error.response?.data);
         }
       }
 
@@ -340,7 +375,7 @@ const Recommendations: React.FC = () => {
               <h1>Recommended for You</h1>
               <p>Based on your interests, preferences, and location</p>
             </div>
-            <button 
+            <button
               className="preferences-btn"
               onClick={() => setShowPreferences(!showPreferences)}
             >
@@ -354,7 +389,7 @@ const Recommendations: React.FC = () => {
           <div className="preferences-panel">
             <h3>Customize Recommendation Weights</h3>
             <p>Adjust how much each factor influences your matches (must total 100%)</p>
-            
+
             <div className="preferences-grid">
               <div className="preference-item">
                 <label>Age Compatibility</label>
@@ -370,7 +405,7 @@ const Recommendations: React.FC = () => {
                   <span>{Math.round(preferences.ageWeight * 100)}%</span>
                 </div>
               </div>
-              
+
               <div className="preference-item">
                 <label>Interests</label>
                 <div className="slider-container">
@@ -385,7 +420,7 @@ const Recommendations: React.FC = () => {
                   <span>{Math.round(preferences.interestsWeight * 100)}%</span>
                 </div>
               </div>
-              
+
               <div className="preference-item">
                 <label>Music Preferences</label>
                 <div className="slider-container">
@@ -400,7 +435,7 @@ const Recommendations: React.FC = () => {
                   <span>{Math.round(preferences.musicWeight * 100)}%</span>
                 </div>
               </div>
-              
+
               <div className="preference-item">
                 <label>Food Preferences</label>
                 <div className="slider-container">
@@ -415,7 +450,7 @@ const Recommendations: React.FC = () => {
                   <span>{Math.round(preferences.foodWeight * 100)}%</span>
                 </div>
               </div>
-              
+
               <div className="preference-item">
                 <label>Lifestyle</label>
                 <div className="slider-container">
@@ -431,13 +466,13 @@ const Recommendations: React.FC = () => {
                 </div>
               </div>
             </div>
-            
+
             <div className="preferences-actions">
               <button onClick={resetToDefaults} className="reset-btn">
                 Reset to Defaults
               </button>
-              <button 
-                onClick={updatePreferences} 
+              <button
+                onClick={updatePreferences}
                 className="save-btn"
                 disabled={preferencesLoading}
               >

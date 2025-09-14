@@ -54,6 +54,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers("/api/admin/**").permitAll()
                         .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/api/recommendations/status").permitAll()
+                        .requestMatchers("/api/recommendations/test").permitAll()
+                        .requestMatchers("/api/recommendations/debug").permitAll()
+                        .requestMatchers("/api/recommendations/test-data").permitAll()
+                        .requestMatchers("/api/recommendations/ping").permitAll()
+                        .requestMatchers("/api/recommendations/clear-all").permitAll()
+                        .requestMatchers("/api/recommendations/force-generate").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(jwtAuthenticationEntryPoint))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));

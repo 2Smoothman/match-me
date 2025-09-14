@@ -64,6 +64,11 @@ const Chat: React.FC = () => {
     return () => {
       if (selectedChat) {
         webSocketService.unsubscribeFromChat(selectedChat.id);
+        webSocketService.unsubscribeFromTyping(selectedChat.id);
+      }
+      // Clear typing timeout
+      if (typingTimeout) {
+        clearTimeout(typingTimeout);
       }
       webSocketService.disconnect();
     };
@@ -187,6 +192,7 @@ const Chat: React.FC = () => {
     // Unsubscribe from previous chat if any
     if (selectedChat) {
       webSocketService.unsubscribeFromChat(selectedChat.id);
+      webSocketService.unsubscribeFromTyping(selectedChat.id);
     }
 
     setSelectedChat(chat);
@@ -279,6 +285,9 @@ const Chat: React.FC = () => {
         console.log('DEBUG: Ignoring typing indicator from self');
       }
     });
+
+    // Clear any existing typing users when switching chats
+    setTypingUsers(new Set());
 
     // Mark messages as read
     try {
@@ -600,7 +609,6 @@ const Chat: React.FC = () => {
                   <div ref={messagesEndRef} />
 
                   {/* Typing indicators */}
-                  {console.log('DEBUG: typingUsers size:', typingUsers.size, 'users:', Array.from(typingUsers))}
                   {typingUsers.size > 0 && (
                     <div className="typing-indicator">
                       <div className="typing-dots">
@@ -609,8 +617,11 @@ const Chat: React.FC = () => {
                         <span></span>
                       </div>
                       <span className="typing-text">
-                        {Array.from(typingUsers).map(() => {
-                          return 'Someone';
+                        {Array.from(typingUsers).map((userId) => {
+                          // Find the user name from connected users or chats
+                          const user = connectedUsers.find(u => u.id === userId) ||
+                            chats.find(c => c.otherUser.id === userId)?.otherUser;
+                          return user ? `${user.firstName} ${user.lastName}` : 'Someone';
                         }).join(', ')} {typingUsers.size === 1 ? 'is' : 'are'} typing...
                       </span>
                     </div>
