@@ -1,6 +1,7 @@
 package com.matchme.server.service;
 
 import com.matchme.server.dto.RecommendationResponse;
+import com.matchme.server.dto.RecommendationWithScoreResponse;
 import com.matchme.server.dto.RecommendationPreferencesResponse;
 import com.matchme.server.entity.Recommendation;
 import com.matchme.server.entity.RecommendationPreferences;
@@ -112,6 +113,16 @@ public class RecommendationService {
             e.printStackTrace();
             return new ArrayList<>();
         }
+    }
+
+    public List<RecommendationWithScoreResponse> getRecommendationsWithScores() {
+        // This method returns the same data as getRecommendations() but with a
+        // different DTO
+        // Since both DTOs have the same structure, we can reuse the logic
+        List<RecommendationResponse> recommendations = getRecommendations();
+        return recommendations.stream()
+                .map(r -> new RecommendationWithScoreResponse(r.getUserId(), r.getMatchScore()))
+                .collect(Collectors.toList());
     }
 
     public void dismissRecommendation(Long recommendedUserId) {
