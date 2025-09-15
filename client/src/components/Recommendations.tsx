@@ -122,7 +122,7 @@ const Recommendations: React.FC = () => {
 
       console.log("Fetching recommendations...");
       // Get recommendations with match scores
-      const recommendationResponse = await axios.get("/recommendations");
+      const recommendationResponse = await axios.get("/recommendations/with-scores");
       console.log("Raw API response:", recommendationResponse);
       console.log("Response status:", recommendationResponse.status);
       console.log("Response data:", recommendationResponse.data);
@@ -221,7 +221,7 @@ const Recommendations: React.FC = () => {
         message: error.message,
         response: error.response,
         status: error.response?.status,
-        data: error.response?.data
+        data: error.response?.data,
       });
       setError("Failed to load recommendations: " + (error.response?.data?.message || error.message));
     } finally {
@@ -237,9 +237,9 @@ const Recommendations: React.FC = () => {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos((currentUserLocation.lat * Math.PI) / 180) *
-      Math.cos((userLat * Math.PI) / 180) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
+        Math.cos((userLat * Math.PI) / 180) *
+        Math.sin(dLng / 2) *
+        Math.sin(dLng / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return Math.round(R * c);
   };
@@ -317,9 +317,9 @@ const Recommendations: React.FC = () => {
   };
 
   const handlePreferenceChange = (key: string, value: number) => {
-    setPreferences(prev => ({
+    setPreferences((prev) => ({
       ...prev,
-      [key]: value
+      [key]: value,
     }));
   };
 
@@ -375,10 +375,14 @@ const Recommendations: React.FC = () => {
               <h1>Recommended for You</h1>
               <p>Based on your interests, preferences, and location</p>
             </div>
+
             <button
               className="preferences-btn"
               onClick={() => setShowPreferences(!showPreferences)}
             >
+
+
+
               ⚙️ Customize Algorithm
             </button>
           </div>
@@ -400,7 +404,7 @@ const Recommendations: React.FC = () => {
                     max="1"
                     step="0.05"
                     value={preferences.ageWeight}
-                    onChange={(e) => handlePreferenceChange('ageWeight', parseFloat(e.target.value))}
+                    onChange={(e) => handlePreferenceChange("ageWeight", parseFloat(e.target.value))}
                   />
                   <span>{Math.round(preferences.ageWeight * 100)}%</span>
                 </div>
@@ -415,7 +419,7 @@ const Recommendations: React.FC = () => {
                     max="1"
                     step="0.05"
                     value={preferences.interestsWeight}
-                    onChange={(e) => handlePreferenceChange('interestsWeight', parseFloat(e.target.value))}
+                    onChange={(e) => handlePreferenceChange("interestsWeight", parseFloat(e.target.value))}
                   />
                   <span>{Math.round(preferences.interestsWeight * 100)}%</span>
                 </div>
@@ -430,7 +434,7 @@ const Recommendations: React.FC = () => {
                     max="1"
                     step="0.05"
                     value={preferences.musicWeight}
-                    onChange={(e) => handlePreferenceChange('musicWeight', parseFloat(e.target.value))}
+                    onChange={(e) => handlePreferenceChange("musicWeight", parseFloat(e.target.value))}
                   />
                   <span>{Math.round(preferences.musicWeight * 100)}%</span>
                 </div>
@@ -445,7 +449,7 @@ const Recommendations: React.FC = () => {
                     max="1"
                     step="0.05"
                     value={preferences.foodWeight}
-                    onChange={(e) => handlePreferenceChange('foodWeight', parseFloat(e.target.value))}
+                    onChange={(e) => handlePreferenceChange("foodWeight", parseFloat(e.target.value))}
                   />
                   <span>{Math.round(preferences.foodWeight * 100)}%</span>
                 </div>
@@ -460,7 +464,7 @@ const Recommendations: React.FC = () => {
                     max="1"
                     step="0.05"
                     value={preferences.lifestyleWeight}
-                    onChange={(e) => handlePreferenceChange('lifestyleWeight', parseFloat(e.target.value))}
+                    onChange={(e) => handlePreferenceChange("lifestyleWeight", parseFloat(e.target.value))}
                   />
                   <span>{Math.round(preferences.lifestyleWeight * 100)}%</span>
                 </div>
@@ -471,11 +475,15 @@ const Recommendations: React.FC = () => {
               <button onClick={resetToDefaults} className="reset-btn">
                 Reset to Defaults
               </button>
+
               <button
                 onClick={updatePreferences}
                 className="save-btn"
                 disabled={preferencesLoading}
               >
+
+             
+
                 {preferencesLoading ? "Saving..." : "Save & Refresh"}
               </button>
             </div>

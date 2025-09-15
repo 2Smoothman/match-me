@@ -1,6 +1,7 @@
 package com.matchme.server.service;
 
 import com.matchme.server.dto.RecommendationResponse;
+import com.matchme.server.dto.RecommendationWithScoreResponse;
 import com.matchme.server.dto.RecommendationPreferencesResponse;
 import com.matchme.server.entity.Recommendation;
 import com.matchme.server.entity.RecommendationPreferences;
@@ -62,6 +63,7 @@ public class RecommendationService {
                     currentUser.getLastName() != null &&
                     currentUser.getAge() != null;
 
+
             System.out.println("User has minimum profile: " + hasMinimumProfile);
             System.out.println("Profile fields: firstName=" + currentUser.getFirstName() +
                     ", lastName=" + currentUser.getLastName() +
@@ -112,6 +114,8 @@ public class RecommendationService {
             e.printStackTrace();
             return new ArrayList<>();
         }
+
+       
     }
 
     public void dismissRecommendation(Long recommendedUserId) {

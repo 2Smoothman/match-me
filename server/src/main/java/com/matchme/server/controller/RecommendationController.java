@@ -1,6 +1,7 @@
 package com.matchme.server.controller;
 
 import com.matchme.server.dto.RecommendationResponse;
+import com.matchme.server.dto.RecommendationWithScoreResponse;
 import com.matchme.server.dto.RecommendationPreferencesResponse;
 import com.matchme.server.service.RecommendationService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +12,7 @@ import java.util.List;
 import java.util.ArrayList;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("")
 @CrossOrigin(origins = "http://localhost:5173")
 public class RecommendationController {
 
@@ -42,6 +43,18 @@ public class RecommendationController {
             e.printStackTrace();
             // Return empty recommendations instead of error
             return ResponseEntity.ok(new ArrayList<>());
+        }
+    }
+
+    @GetMapping("/recommendations/with-scores")
+    public ResponseEntity<List<RecommendationWithScoreResponse>> getRecommendationsWithScores() {
+        try {
+            List<RecommendationWithScoreResponse> recommendations = recommendationService.getRecommendationsWithScores();
+            return ResponseEntity.ok(recommendations);
+        } catch (RuntimeException e) {
+            System.err.println("Error getting recommendations with scores: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.badRequest().build();
         }
     }
 
