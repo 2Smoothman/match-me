@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE_URL = "http://localhost:8080/api";
+const API_BASE_URL = "http://localhost:8080";
 
 interface Message {
   id: number;
@@ -70,7 +70,11 @@ class ChatService {
     );
   }
 
-  async getChatMessages(chatId: number, page: number = 0, size: number = 20): Promise<{ content: Message[], totalPages: number, totalElements: number, last: boolean }> {
+  async getChatMessages(
+    chatId: number,
+    page: number = 0,
+    size: number = 20
+  ): Promise<{ content: Message[]; totalPages: number; totalElements: number; last: boolean }> {
     const response = await axios.get(`${API_BASE_URL}/chats/${chatId}/messages`, {
       params: { page, size },
       headers: this.getAuthHeaders(),
