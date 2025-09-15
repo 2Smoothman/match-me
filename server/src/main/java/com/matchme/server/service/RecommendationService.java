@@ -97,7 +97,7 @@ public class RecommendationService {
             }
 
             return recommendations.stream()
-                    .map(r -> {
+                    .<RecommendationResponse>map(r -> {
                         if (r.getRecommendedUser() != null && r.getMatchScore() != null) {
                             return new RecommendationResponse(r.getRecommendedUser().getId(), r.getMatchScore());
                         } else {
