@@ -23,9 +23,16 @@ public class UserService {
     private ConnectionRepository connectionRepository;
 
     public User getCurrentUser() {
-        String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        try {
+            String email = SecurityContextHolder.getContext().getAuthentication().getName();
+            System.out.println("Getting current user for email: " + email);
+            return userRepository.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+        } catch (Exception e) {
+            System.err.println("Error in getCurrentUser: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
     }
 
     public UserProfileResponse getUserProfile(Long userId) {

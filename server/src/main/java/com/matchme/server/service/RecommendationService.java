@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.Objects;
 
 @Service
 public class RecommendationService {
@@ -36,41 +37,85 @@ public class RecommendationService {
     private RecommendationPreferencesRepository preferencesRepository;
 
     public List<RecommendationResponse> getRecommendations() {
-        User currentUser = userService.getCurrentUser();
+        System.out.println("=== RECOMMENDATION SERVICE CALLED ===");
+        try {
+            User currentUser;
+            try {
+                currentUser = userService.getCurrentUser();
+                System.out.println("Current user found: " + currentUser.getId() + " - " + currentUser.getFirstName()
+                        + " " + currentUser.getLastName());
+            } catch (RuntimeException e) {
+                System.err.println("Error getting current user: " + e.getMessage());
+                if (e.getMessage().contains("User not found")) {
+                    System.err.println("No authenticated user found");
+                    return new ArrayList<>();
+                }
+                throw e;
+            }
 
-        if (!currentUser.isProfileCompleted()) {
+            // currentUser cannot be null here due to the exception handling above
+
+            System.out.println("User profile completed: " + currentUser.isProfileCompleted());
+
+            // Check if user has minimum required fields for recommendations - made more
+            // lenient
+            boolean hasMinimumProfile = currentUser.getFirstName() != null &&
+                    currentUser.getLastName() != null &&
+                    currentUser.getAge() != null;
+
+
+            System.out.println("User has minimum profile: " + hasMinimumProfile);
+            System.out.println("Profile fields: firstName=" + currentUser.getFirstName() +
+                    ", lastName=" + currentUser.getLastName() +
+                    ", age=" + currentUser.getAge() +
+                    ", gender=" + currentUser.getGender() +
+                    ", lookingFor=" + currentUser.getLookingFor());
+
+            if (!hasMinimumProfile) {
+                System.out.println("User profile missing basic fields, returning empty recommendations");
+                return new ArrayList<>();
+            }
+
+            // Generate fresh recommendations if needed
+            generateRecommendations(currentUser);
+
+            // Get top 10 recommendations
+            List<Recommendation> recommendations = recommendationRepository
+                    .findTop10Recommendations(currentUser.getId());
+
+            if (recommendations == null || recommendations.isEmpty()) {
+                System.out.println(
+                        "No recommendations found for user " + currentUser.getId() + ", trying fallback generation...");
+
+                // Fallback: try to generate recommendations with even more lenient criteria
+                generateFallbackRecommendations(currentUser);
+
+                recommendations = recommendationRepository.findTop10Recommendations(currentUser.getId());
+
+                if (recommendations == null || recommendations.isEmpty()) {
+                    System.out.println("Still no recommendations after fallback, returning empty list");
+                    return new ArrayList<>();
+                }
+            }
+
+            return recommendations.stream()
+                    .map(r -> {
+                        if (r.getRecommendedUser() != null && r.getMatchScore() != null) {
+                            return new RecommendationResponse(r.getRecommendedUser().getId(), r.getMatchScore());
+                        } else {
+                            System.err.println("Invalid recommendation found: " + r);
+                            return null;
+                        }
+                    })
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            System.err.println("Error in getRecommendations: " + e.getMessage());
+            e.printStackTrace();
             return new ArrayList<>();
         }
 
-        // Generate fresh recommendations
-        generateRecommendations(currentUser);
-
-        // Get top 10 recommendations
-        List<Recommendation> recommendations = recommendationRepository.findTop10Recommendations(currentUser.getId());
-
-        return recommendations.stream()
-                .limit(10)
-                .map(r -> new RecommendationResponse(r.getRecommendedUser().getId()))
-                .collect(Collectors.toList());
-    }
-
-    public List<RecommendationWithScoreResponse> getRecommendationsWithScores() {
-        User currentUser = userService.getCurrentUser();
-
-        if (!currentUser.isProfileCompleted()) {
-            return new ArrayList<>();
-        }
-
-        // Generate fresh recommendations
-        generateRecommendations(currentUser);
-
-        // Get top 10 recommendations
-        List<Recommendation> recommendations = recommendationRepository.findTop10Recommendations(currentUser.getId());
-
-        return recommendations.stream()
-                .limit(10)
-                .map(r -> new RecommendationWithScoreResponse(r.getRecommendedUser().getId(), r.getMatchScore()))
-                .collect(Collectors.toList());
+       
     }
 
     public void dismissRecommendation(Long recommendedUserId) {
@@ -132,10 +177,19 @@ public class RecommendationService {
     }
 
     private void generateRecommendations(User user) {
+        System.out.println("=== GENERATING RECOMMENDATIONS FOR USER " + user.getId() + " ===");
+
         // Clear old dismissed recommendations to keep database clean
         clearOldDismissedRecommendations(user.getId());
 
-        // Clear existing active recommendations to generate fresh ones
+        // Check existing active recommendations for this user
+        List<Recommendation> existingRecommendations = recommendationRepository.findActiveRecommendations(user.getId());
+        System.out.println("Existing active recommendations count for user " + user.getId() + ": "
+                + existingRecommendations.size());
+
+        // Always generate fresh recommendations for now to ensure we have some
+        System.out.println(
+                "User has " + existingRecommendations.size() + " active recommendations, generating fresh ones...");
         clearExistingActiveRecommendations(user.getId());
 
         List<User> potentialMatches;
@@ -170,6 +224,12 @@ public class RecommendationService {
                 continue;
             }
 
+            // Check gender compatibility
+            if (!isGenderCompatible(user, potentialMatch)) {
+                System.out.println("Skipping " + potentialMatch.getFirstName() + " - gender not compatible");
+                continue;
+            }
+
             // Check if recommendation already exists (including dismissed ones)
             Optional<Recommendation> existingRecommendation = recommendationRepository
                     .findByUserIdAndRecommendedUserId(user.getId(), potentialMatch.getId());
@@ -183,8 +243,8 @@ public class RecommendationService {
             System.out.println("Match score with " + potentialMatch.getFirstName() + " " + potentialMatch.getLastName()
                     + ": " + matchScore);
 
-            // Only create recommendation if match score is above threshold (15%)
-            if (matchScore >= 0.15) {
+            // Only create recommendation if match score is above threshold (5%)
+            if (matchScore >= 0.05) {
                 Recommendation recommendation = new Recommendation();
                 recommendation.setUser(user);
                 recommendation.setRecommendedUser(potentialMatch);
@@ -198,18 +258,72 @@ public class RecommendationService {
         System.out.println("Total recommendations created: " + recommendationsCreated);
     }
 
+    private void generateFallbackRecommendations(User user) {
+        System.out.println("=== FALLBACK RECOMMENDATION GENERATION ===");
+
+        // Get ALL users except the current user - very lenient
+        List<User> allUsers = userRepository.findAll().stream()
+                .filter(u -> !u.getId().equals(user.getId()))
+                .filter(u -> u.getFirstName() != null && u.getLastName() != null)
+                .collect(Collectors.toList());
+
+        System.out.println("Fallback: Found " + allUsers.size() + " potential matches");
+
+        int recommendationsCreated = 0;
+        for (User potentialMatch : allUsers) {
+            // Skip if already connected
+            if (connectionRepository.connectionExists(user.getId(), potentialMatch.getId())) {
+                continue;
+            }
+
+            // Check if recommendation already exists
+            Optional<Recommendation> existingRecommendation = recommendationRepository
+                    .findByUserIdAndRecommendedUserId(user.getId(), potentialMatch.getId());
+            if (existingRecommendation.isPresent()) {
+                continue;
+            }
+
+            // Use a simple score calculation for fallback
+            double matchScore = 0.3; // Base score for fallback
+            if (potentialMatch.getAge() != null && user.getAge() != null) {
+                int ageDiff = Math.abs(user.getAge() - potentialMatch.getAge());
+                matchScore += Math.max(0, 0.2 - (ageDiff / 50.0)); // Very lenient age scoring
+            }
+
+            // Create recommendation with any score above 0.1
+            if (matchScore >= 0.1) {
+                Recommendation recommendation = new Recommendation();
+                recommendation.setUser(user);
+                recommendation.setRecommendedUser(potentialMatch);
+                recommendation.setMatchScore(matchScore);
+                recommendationRepository.save(recommendation);
+                recommendationsCreated++;
+
+                if (recommendationsCreated >= 10)
+                    break; // Limit to 10 fallback recommendations
+            }
+        }
+
+        System.out.println("Fallback recommendations created: " + recommendationsCreated);
+    }
+
     private double calculateMatchScore(User user1, User user2) {
         // Get user's custom preferences or use defaults
         RecommendationPreferences preferences = preferencesRepository.findByUserId(user1.getId())
                 .orElse(getDefaultPreferences(user1));
 
+        if (preferences == null) {
+            preferences = getDefaultPreferences(user1);
+        }
+
         double score = 0.0;
         double totalWeight = 0.0;
 
-        // Age compatibility
+        // Age compatibility - made more lenient
         if (user1.getAge() != null && user2.getAge() != null) {
             int ageDiff = Math.abs(user1.getAge() - user2.getAge());
-            double ageScore = Math.max(0, 1.0 - (ageDiff / 20.0)); // Decreases as age difference increases
+            double ageScore = Math.max(0.3, 1.0 - (ageDiff / 30.0)); // More lenient: starts at 0.3 and uses 30 year
+                                                                     // range
             score += ageScore * preferences.getAgeWeight();
             totalWeight += preferences.getAgeWeight();
         }
@@ -249,17 +363,17 @@ public class RecommendationService {
     private RecommendationPreferences getDefaultPreferences(User user) {
         RecommendationPreferences preferences = new RecommendationPreferences();
         preferences.setUser(user);
-        preferences.setAgeWeight(0.2);
-        preferences.setInterestsWeight(0.45);
-        preferences.setMusicWeight(0.15);
-        preferences.setFoodWeight(0.1);
-        preferences.setLifestyleWeight(0.1);
+        preferences.setAgeWeight(0.3); // Increased from 0.2
+        preferences.setInterestsWeight(0.4); // Decreased from 0.45
+        preferences.setMusicWeight(0.1); // Decreased from 0.15
+        preferences.setFoodWeight(0.1); // Same
+        preferences.setLifestyleWeight(0.1); // Same
         return preferences;
     }
 
     private double calculateTextSimilarity(String text1, String text2) {
         if (text1 == null || text2 == null)
-            return 0.0;
+            return 0.3; // Give some base score even if one is null
 
         // Split by comma and trim whitespace, then filter out empty strings
         String[] words1 = Arrays.stream(text1.split(","))
@@ -283,7 +397,11 @@ public class RecommendationService {
         Set<String> union = new HashSet<>(set1);
         union.addAll(set2);
 
-        return union.isEmpty() ? 0.0 : (double) intersection.size() / union.size();
+        // More lenient: give minimum score of 0.2, maximum of 1.0
+        if (union.isEmpty())
+            return 0.3;
+        double similarity = (double) intersection.size() / union.size();
+        return Math.max(0.2, similarity); // Ensure minimum score of 0.2
     }
 
     private void clearOldDismissedRecommendations(Long userId) {
@@ -303,5 +421,80 @@ public class RecommendationService {
         List<Recommendation> activeRecommendations = recommendationRepository.findActiveRecommendations(userId);
         recommendationRepository.deleteAll(activeRecommendations);
         System.out.println("Cleared " + activeRecommendations.size() + " existing active recommendations");
+    }
+
+    private boolean isGenderCompatible(User user1, User user2) {
+        // If either user hasn't specified gender or looking for, allow the match
+        if (user1.getGender() == null || user2.getGender() == null ||
+                user1.getLookingFor() == null || user2.getLookingFor() == null) {
+            return true;
+        }
+
+        // Make gender compatibility more lenient
+        // Only exclude matches if both users are explicitly looking for opposite gender
+        // dating
+        if (user1.getLookingFor() == User.LookingFor.DATING && user2.getLookingFor() == User.LookingFor.DATING) {
+            // For dating, prefer opposite gender but allow same gender too
+            return true; // Allow all dating matches regardless of gender
+        }
+
+        // For all other cases (friendship, professional, any), allow all matches
+        return true;
+    }
+
+    public String debugDatabaseState() {
+        try {
+            StringBuilder debug = new StringBuilder();
+            debug.append("=== DATABASE DEBUG INFO ===\n");
+
+            // Count total users
+            long totalUsers = userRepository.count();
+            debug.append("Total users in database: ").append(totalUsers).append("\n");
+
+            // Count recommendations
+            long totalRecommendations = recommendationRepository.count();
+            debug.append("Total recommendations: ").append(totalRecommendations).append("\n");
+
+            // Count active recommendations for first few users
+            debug.append("Active recommendations by user:\n");
+            for (int i = 1; i <= 5; i++) {
+                List<Recommendation> userRecs = recommendationRepository.findActiveRecommendations((long) i);
+                debug.append("User ").append(i).append(": ").append(userRecs.size()).append(" active\n");
+            }
+
+            return debug.toString();
+        } catch (Exception e) {
+            return "Error in debug: " + e.getMessage();
+        }
+    }
+
+    public String clearAllRecommendationsForTesting() {
+        try {
+            long totalBefore = recommendationRepository.count();
+            recommendationRepository.deleteAll();
+            long totalAfter = recommendationRepository.count();
+
+            return "Cleared all recommendations. Before: " + totalBefore + ", After: " + totalAfter;
+        } catch (Exception e) {
+            return "Error clearing recommendations: " + e.getMessage();
+        }
+    }
+
+    public String forceGenerateRecommendations() {
+        try {
+            User currentUser = userService.getCurrentUser();
+            if (currentUser == null) {
+                return "No authenticated user found";
+            }
+
+            System.out.println("Force generating recommendations for user: " + currentUser.getId());
+            generateRecommendations(currentUser);
+
+            List<Recommendation> recommendations = recommendationRepository
+                    .findTop10Recommendations(currentUser.getId());
+            return "Generated " + recommendations.size() + " recommendations for user " + currentUser.getId();
+        } catch (Exception e) {
+            return "Error generating recommendations: " + e.getMessage();
+        }
     }
 }

@@ -54,7 +54,7 @@ const NotificationBell: React.FC = () => {
 
     const fetchNotifications = async () => {
         try {
-            const response = await axios.get('http://localhost:8080/api/notifications', {
+            const response = await axios.get('/notifications', {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('token')}`
                 }
@@ -67,7 +67,7 @@ const NotificationBell: React.FC = () => {
 
     const fetchUnreadCount = async () => {
         try {
-            const response = await axios.get('http://localhost:8080/api/notifications/count', {
+            const response = await axios.get('/notifications/count', {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('token')}`
                 }
@@ -80,7 +80,7 @@ const NotificationBell: React.FC = () => {
 
     const markAsRead = async (notificationId: number) => {
         try {
-            await axios.put(`http://localhost:8080/api/notifications/${notificationId}/read`, {}, {
+            await axios.put(`/notifications/${notificationId}/read`, {}, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('token')}`
                 }
@@ -96,7 +96,7 @@ const NotificationBell: React.FC = () => {
 
     const markAllAsRead = async () => {
         try {
-            await axios.put('http://localhost:8080/api/notifications/read-all', {}, {
+            await axios.put('/notifications/read-all', {}, {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('token')}`
                 }

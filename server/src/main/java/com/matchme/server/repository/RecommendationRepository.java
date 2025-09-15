@@ -20,8 +20,8 @@ public interface RecommendationRepository extends JpaRepository<Recommendation, 
 
        boolean existsByUserIdAndRecommendedUserId(Long userId, Long recommendedUserId);
 
-       @Query("SELECT r FROM Recommendation r WHERE r.user.id = :userId " +
-                     "AND r.isDismissed = false ORDER BY r.matchScore DESC")
+       @Query(value = "SELECT * FROM recommendations r WHERE r.user_id = :userId " +
+                     "AND r.is_dismissed = false ORDER BY r.match_score DESC LIMIT 10", nativeQuery = true)
        List<Recommendation> findTop10Recommendations(@Param("userId") Long userId);
 
        @Query("SELECT r FROM Recommendation r WHERE r.user.id = :userId ORDER BY r.createdAt DESC")
