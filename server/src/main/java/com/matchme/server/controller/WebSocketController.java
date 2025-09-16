@@ -94,8 +94,6 @@ public class WebSocketController {
 
     @MessageMapping("/chat.addUser")
     public void addUser(@Payload String username) {
-        // This can be used to track online users if needed
-        // For now, we'll just acknowledge the connection
         User currentUser = userService.getCurrentUser();
         messagingTemplate.convertAndSendToUser(
                 currentUser.getId().toString(),

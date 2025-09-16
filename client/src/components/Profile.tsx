@@ -188,7 +188,7 @@ const Profile: React.FC = () => {
 
   const fetchProfile = async () => {
     try {
-      const response = await axios.get("/me/profile");
+      const response = await axios.get("/me");
       const profile = response.data;
       setProfileData({
         firstName: profile.firstName || "",
@@ -332,7 +332,7 @@ const Profile: React.FC = () => {
     if (!file) return;
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
+    if (!file.type.startsWith("image/")) {
       setMessage("Please select an image file.");
       return;
     }
@@ -348,11 +348,11 @@ const Profile: React.FC = () => {
 
     try {
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append("file", file);
 
       const response = await axios.post("/me/profile/picture", formData, {
         headers: {
-          'Content-Type': 'multipart/form-data',
+          "Content-Type": "multipart/form-data",
         },
       });
 
@@ -470,23 +470,18 @@ const Profile: React.FC = () => {
                 </div>
                 <div className="picture-actions">
                   <label htmlFor="picture-upload" className="upload-btn">
-                    {uploadingPicture ? "Uploading..." : (profilePictureUrl ? "Upload New Picture" : "Upload Picture")}
+                    {uploadingPicture ? "Uploading..." : profilePictureUrl ? "Upload New Picture" : "Upload Picture"}
                   </label>
                   <input
                     id="picture-upload"
                     type="file"
                     accept="image/*"
                     onChange={handlePictureUpload}
-                    style={{ display: 'none' }}
+                    style={{ display: "none" }}
                     disabled={uploadingPicture}
                   />
                   {profilePictureUrl && (
-                    <button
-                      type="button"
-                      onClick={handleRemovePicture}
-                      className="remove-btn"
-                      disabled={uploadingPicture}
-                    >
+                    <button type="button" onClick={handleRemovePicture} className="remove-btn" disabled={uploadingPicture}>
                       Remove Picture
                     </button>
                   )}

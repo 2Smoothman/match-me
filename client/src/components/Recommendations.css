@@ -103,6 +103,8 @@
   grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
   gap: 1.5rem;
   margin-top: 2rem;
+  width: 100%;
+  overflow: visible;
 }
 
 .recommendation-card {
@@ -111,6 +113,9 @@
   border: 1px solid #e9ecef;
   overflow: hidden;
   transition: box-shadow 0.2s;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .recommendation-card:hover {
@@ -181,6 +186,8 @@
 
 .card-content {
   padding: 1.5rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .user-name {
@@ -188,6 +195,16 @@
   color: #333;
   font-size: 1.25rem;
   font-weight: 600;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  height: auto !important;
+  width: auto !important;
+  max-width: 100%;
+  overflow: visible !important;
 }
 
 .user-details {
@@ -550,6 +567,8 @@
 
   .recommendation-card {
     margin: 0;
+    min-width: 0;
+    width: 100%;
   }
 
   .header-content {
@@ -575,7 +594,7 @@
     width: 100%;
   }
 
-  .recommendation-actions {
+  .card-actions {
     flex-direction: column;
     gap: 0.5rem;
   }
@@ -583,6 +602,20 @@
   .connect-btn,
   .dismiss-btn {
     width: 100%;
+  }
+
+  .user-name {
+    font-size: 1.1rem;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
   }
 }
 
@@ -600,18 +633,71 @@
   }
 
   .recommendation-card {
+    margin: 0;
+  }
+
+  .card-header {
     padding: 1rem;
   }
 
-  .recommendation-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
+  .card-content {
+    padding: 1rem;
   }
 
-  .recommendation-meta {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.25rem;
+  .user-name {
+    font-size: 1rem;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    white-space: normal;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
+  }
+
+  .user-details {
+    font-size: 0.8rem;
+  }
+
+  .card-actions {
+    padding: 0 1rem 1rem;
+  }
+
+  .preference-item {
+    font-size: 0.8rem;
+  }
+
+  .preference-label {
+    min-width: 70px;
+    margin-right: 0.5rem;
+  }
+}
+
+/* Force user names to be visible at all screen sizes */
+@media (max-width: 1200px) {
+  .user-name {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .user-name {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
   }
 }

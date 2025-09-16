@@ -65,7 +65,7 @@ const Connections: React.FC = () => {
       // Fetch user details and bio data for each connection
       const userWithBioPromises = connectionIds.map(async (id: number) => {
         const [profileResponse, bioResponse] = await Promise.all([
-          axios.get(`/users/${id}/profile`),
+          axios.get(`/users/${id}`),
           axios.get(`/users/${id}/bio`).catch(() => ({ data: null })), // Bio might not exist
         ]);
 

@@ -155,7 +155,7 @@ const Recommendations: React.FC = () => {
           console.log(`Fetching profile and bio for userId: ${recommendation.userId}`);
 
           // Fetch profile using the regular endpoint (now includes recommendation access logic)
-          const profileResponse = await axios.get(`/users/${recommendation.userId}/profile`);
+          const profileResponse = await axios.get(`/users/${recommendation.userId}`);
           console.log(`Profile response for user ${recommendation.userId}:`, profileResponse.data);
 
           // Fetch bio using the regular endpoint (now includes recommendation access logic)

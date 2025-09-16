@@ -2,6 +2,7 @@ package com.matchme.server.controller;
 
 import com.matchme.server.dto.UserBioResponse;
 import com.matchme.server.dto.UserProfileResponse;
+import com.matchme.server.dto.MinimalProfileResponse;
 import com.matchme.server.entity.User;
 import com.matchme.server.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,9 +34,9 @@ public class UserController {
 
     // /users/{id}/profile endpoint
     @GetMapping("/users/{id}/profile")
-    public ResponseEntity<UserProfileResponse> getUserProfile(@PathVariable Long id) {
+    public ResponseEntity<MinimalProfileResponse> getUserProfile(@PathVariable Long id) {
         try {
-            UserProfileResponse profile = userService.getUserProfile(id);
+            MinimalProfileResponse profile = userService.getMinimalProfile(id);
             return ResponseEntity.ok(profile);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
@@ -53,6 +54,7 @@ public class UserController {
         }
     }
 
+
     // /me endpoint
     @GetMapping("/me")
     public ResponseEntity<UserProfileResponse> getCurrentUser() {
@@ -66,16 +68,16 @@ public class UserController {
 
     // /me/profile endpoint
     @GetMapping("/me/profile")
-    public ResponseEntity<UserProfileResponse> getCurrentUserProfile() {
+    public ResponseEntity<MinimalProfileResponse> getCurrentUserProfile() {
         try {
-            UserProfileResponse profile = userService.getCurrentUserProfile();
+            MinimalProfileResponse profile = userService.getCurrentUserMinimalProfile();
             return ResponseEntity.ok(profile);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
     }
 
-    // /profile endpoint (alias for /me/profile for compatibility)
+    // /profile endpoint
     @GetMapping("/profile")
     public ResponseEntity<UserProfileResponse> getProfile() {
         try {

@@ -108,6 +108,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 1.5rem;
+  width: 100%;
+  overflow: visible;
 }
 
 .connection-card {
@@ -116,6 +118,9 @@
   border: 1px solid #e9ecef;
   overflow: hidden;
   transition: box-shadow 0.2s;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .connection-card:hover {
@@ -174,6 +179,8 @@
 
 .connection-content {
   padding: 1.5rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .user-name {
@@ -181,6 +188,16 @@
   color: #333;
   font-size: 1.1rem;
   font-weight: 600;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  height: auto !important;
+  width: auto !important;
+  max-width: 100%;
+  overflow: visible !important;
 }
 
 .user-details {
@@ -304,6 +321,9 @@
   border: 1px solid #e9ecef;
   padding: 1.5rem;
   transition: box-shadow 0.2s;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .request-card:hover {
@@ -315,6 +335,7 @@
   align-items: center;
   gap: 1rem;
   margin-bottom: 1rem;
+  min-width: 0;
 }
 
 .request-header .profile-picture {
@@ -329,6 +350,7 @@
 
 .request-info {
   flex: 1;
+  min-width: 0;
 }
 
 .request-info .user-name {
@@ -344,6 +366,8 @@
 
 .request-content {
   margin-bottom: 1rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .request-content .user-details {
@@ -411,6 +435,11 @@
     gap: 1rem;
   }
 
+  .connection-card {
+    min-width: 0;
+    width: 100%;
+  }
+
   .connections-tabs {
     flex-direction: column;
   }
@@ -429,9 +458,152 @@
   .request-header {
     flex-direction: column;
     text-align: center;
+    align-items: center;
+  }
+
+  .request-header .profile-picture {
+    margin-bottom: 0.5rem;
+  }
+
+  .request-info {
+    text-align: center;
+  }
+
+  .request-info .user-name {
+    font-size: 1.1rem;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    margin-bottom: 0.5rem;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
   }
 
   .request-actions {
     flex-direction: column;
+  }
+
+  .connection-content .user-name {
+    font-size: 1.1rem;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
+  }
+
+  .connection-header {
+    padding: 1rem;
+  }
+
+  .connection-content {
+    padding: 1rem;
+  }
+
+  .connection-actions {
+    padding: 0 1rem 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-content {
+    padding: 0.75rem;
+  }
+
+  .user-name {
+    font-size: 1rem;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
+  }
+
+  .request-info .user-name {
+    font-size: 1rem;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
+  }
+
+  .connection-content .user-name {
+    font-size: 1rem;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
+  }
+
+  .request-card {
+    padding: 1rem;
+  }
+
+  .connection-card {
+    margin: 0;
+  }
+
+  .connection-header {
+    padding: 0.75rem;
+  }
+
+  .connection-content {
+    padding: 0.75rem;
+  }
+
+  .connection-actions {
+    padding: 0 0.75rem 0.75rem;
+  }
+
+  .request-header {
+    margin-bottom: 0.75rem;
+  }
+
+  .request-content {
+    margin-bottom: 0.75rem;
+  }
+}
+
+/* Force user names to be visible at all screen sizes */
+@media (max-width: 1200px) {
+  .user-name {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .user-name {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    width: auto !important;
+    max-width: 100%;
+    overflow: visible !important;
   }
 }
