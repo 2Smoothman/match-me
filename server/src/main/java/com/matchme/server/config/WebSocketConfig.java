@@ -76,8 +76,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                                         userDetails, null, userDetails.getAuthorities());
                                     accessor.setUser(authentication);
                                     
-                                    // CRITICAL: Set the SecurityContext for the current thread
-                                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                                    // REMOVED: Don't set SecurityContext globally to prevent thread safety issues
+                                    // SecurityContextHolder.getContext().setAuthentication(authentication);
                                 }
                             }
                         } catch (Exception e) {
