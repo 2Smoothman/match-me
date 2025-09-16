@@ -8,7 +8,7 @@ A comprehensive match-making platform built with Spring Boot backend and React f
 
 - **User Authentication**: Secure registration and login with JWT tokens
 - **Profile Management**: Complete user profiles with biographical data
-- **Intelligent Recommendations**: Algorithm-based matching using 5+ data points
+- **Intelligent Recommendations**: Algorithm-based matching
 - **Connection System**: Send, accept, dismiss connection requests
 - **Real-time Chat**: WebSocket-based messaging between connected users
 - **Location-based Matching**: GPS coordinate and proximity-based recommendations
@@ -101,52 +101,31 @@ curl -X POST "http://localhost:8080/api/admin/seed-users?count=100"
 
 ### User info
 
-You can find the user gmail from the database and the password for all users is 'password123'
+You can find the user gmail from the database and the password for all seeded users is 'password123'
 
 ## API Endpoints
 
-### Authentication
-
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
-- `GET /api/auth/health` - Health check
-
-### User Management
-
-- `GET /api/users/{id}` - Get user basic info
-- `GET /api/users/{id}/profile` - Get user profile
-- `GET /api/users/{id}/bio` - Get user biographical data
-- `GET /api/me` - Get current user info
-- `GET /api/me/profile` - Get current user profile
-- `GET /api/me/bio` - Get current user bio
-- `PUT /api/me/profile` - Update profile
-
-### Recommendations
-
-- `GET /api/recommendations` - Get up to 10 recommendations (IDs only)
-- `POST /api/recommendations/{userId}/dismiss` - Dismiss a recommendation
-
-### Connections
-
-- `GET /api/connections` - Get connected user IDs
-- `POST /api/connections/request/{userId}` - Request connection
-- `POST /api/connections/{connectionId}/accept` - Accept connection
-- `POST /api/connections/{connectionId}/dismiss` - Dismiss connection
-- `DELETE /api/connections/{userId}` - Disconnect from user
-- `GET /api/connections/requests` - Get pending requests
+- `GET /users/{id}` - Get user basic info
+- `GET /users/{id}/profile` - Get user about info
+- `GET /users/{id}/bio` - Get user biographical data
+- `GET /me` - Get current user info
+- `GET /me/profile` - Get current user about info
+- `GET /me/bio` - Get current user biographical data
+- `GET /recommendations` - Get recommendations for authenticated user
+- `GET /connections` - Get connected user IDs
 
 ## Matching Algorithm
 
-The recommendation system uses a weighted scoring algorithm based on:
+The recommendation system uses a weighted scoring that is adjustable on Recommendations page.
 
-1. **Age Compatibility** (20% weight) - Decreasing score with age difference
-2. **Interests Similarity** (25% weight) - Text similarity using Jaccard index
-3. **Interests Similarity** (45% weight) - Common interests matching (includes former hobbies)
-4. **Music Preferences** (15% weight) - Musical taste alignment
-5. **Food Preferences** (10% weight) - Culinary preference matching
-6. **Lifestyle Compatibility** (10% weight) - Lifestyle similarity
+1. **Age Compatibility** - Decreasing score with age difference
+2. **Interests Similarity** - Common interests matching
+3. **Music Preferences** - Musical taste alignment
+4. **Food Preferences** - Culinary preference matching
+5. **Lifestyle Compatibility** - Lifestyle similarity
 
-**Minimum Match Threshold**: 60% compatibility score required for recommendations.
+**Minimum Match Threshold**:
+40% compatibility score required for recommendations by default. Adjust the matchScore value if needed in RecommendationService.java.
 
 ## Project Structure
 
@@ -200,11 +179,8 @@ match-me/
 
 - **Password Hashing**: BCrypt with salt
 - **JWT Authentication**: Secure token-based sessions
-- **CORS Protection**: Configured for frontend domain
-- **Input Validation**: Server-side validation for all inputs
 - **Private Data Protection**: Email addresses hidden from other users
 
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
