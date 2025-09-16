@@ -90,7 +90,7 @@ public class NotificationService {
     }
 
     public void createMessageNotification(Long userId, Long senderId, Long chatId, String messageContent) {
-        User sender = userRepository.findById(senderId).orElseThrow(() -> new RuntimeException("Sender not found"));
+        userRepository.findById(senderId).orElseThrow(() -> new RuntimeException("Sender not found"));
 
         Notification notification = new Notification();
         notification.setUser(userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found")));
@@ -151,7 +151,6 @@ public class NotificationService {
                     "/queue/notifications",
                     notification);
         } catch (Exception e) {
-            System.err.println("Failed to send real-time notification: " + e.getMessage());
         }
     }
 }

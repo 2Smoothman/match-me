@@ -30,12 +30,9 @@ public class UserService {
     public User getCurrentUser() {
         try {
             String email = SecurityContextHolder.getContext().getAuthentication().getName();
-            System.out.println("Getting current user for email: " + email);
             return userRepository.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("User not found"));
         } catch (Exception e) {
-            System.err.println("Error in getCurrentUser: " + e.getMessage());
-            e.printStackTrace();
             throw e;
         }
     }
@@ -55,12 +52,8 @@ public class UserService {
         }
 
         if (areConnected) {
-            // Show full profile for connected users, but still hide email
-            System.out.println("Returning full profile for connected users");
             return UserProfileResponse.fromUserForOther(user);
         } else {
-            // Show full profile for recommended users or users with pending connection requests
-            System.out.println("Returning full profile for recommended/pending connection users");
             return UserProfileResponse.fromUserForOther(user);
         }
     }
@@ -79,7 +72,6 @@ public class UserService {
             throw new RuntimeException("Bio not accessible - users are not connected, recommended, or have pending connection request");
         }
 
-        System.out.println("Bio access granted");
         return UserBioResponse.fromUser(user);
     }
 
@@ -112,7 +104,6 @@ public class UserService {
             throw new RuntimeException("Profile not accessible - users are not connected, recommended, or have pending connection request");
         }
 
-        System.out.println("Minimal profile access granted");
         return MinimalProfileResponse.fromUser(user);
     }
 
@@ -274,7 +265,6 @@ public class UserService {
                 }
             } catch (Exception e) {
                 // Log error but don't fail the operation
-                System.err.println("Failed to delete old profile picture: " + e.getMessage());
             }
         }
 

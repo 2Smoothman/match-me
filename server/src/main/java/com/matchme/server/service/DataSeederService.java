@@ -77,14 +77,12 @@ public class DataSeederService {
         //     return;
         // }
         
-        System.out.println("Seeding " + count + " users...");
         
         for (int i = 0; i < count; i++) {
             User user = createRandomUser(i);
             userRepository.save(user);
         }
         
-        System.out.println("Successfully seeded " + count + " users.");
     }
     
     private User createRandomUser(int index) {

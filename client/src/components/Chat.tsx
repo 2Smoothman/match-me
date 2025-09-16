@@ -36,18 +36,18 @@ const Chat: React.FC = () => {
     if (isToday) {
       // Today: show only time (e.g., "2:30 PM")
       return messageDate.toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
       });
     } else {
       // Older: show date and time (e.g., "Dec 15, 2:30 PM")
       return messageDate.toLocaleDateString([], {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
       });
     }
   };
@@ -86,8 +86,6 @@ const Chat: React.FC = () => {
 
         // Subscribe to user messages for real-time updates (only for notifications)
         webSocketService.subscribeToUserMessages((message: Message) => {
-          console.log("Received message via user queue:", message);
-
           // Only update if this is a message from another user (not our own)
           if (message.senderId !== user?.id) {
             // Update chats list
@@ -95,7 +93,7 @@ const Chat: React.FC = () => {
               return prevChats.map((chat) => {
                 if (chat.id === message.chatId) {
                   // Check if message already exists (to avoid duplicates)
-                  const messageExists = chat.messages.some(m => m.id === message.id);
+                  const messageExists = chat.messages.some((m) => m.id === message.id);
                   if (messageExists) {
                     return chat;
                   }
@@ -119,7 +117,7 @@ const Chat: React.FC = () => {
               setSelectedChat((prev) => {
                 if (prev) {
                   // Check if message already exists (to avoid duplicates)
-                  const messageExists = prev.messages.some(m => m.id === message.id);
+                  const messageExists = prev.messages.some((m) => m.id === message.id);
                   if (messageExists) {
                     return prev;
                   }
@@ -159,7 +157,7 @@ const Chat: React.FC = () => {
 
   const loadConnectedUsers = async () => {
     try {
-      const response = await axios.get('/chats/connected-users');
+      const response = await axios.get("/chats/connected-users");
       setConnectedUsers(response.data);
     } catch (error) {
       console.error("Error loading connected users:", error);
@@ -175,8 +173,8 @@ const Chat: React.FC = () => {
       setHasMoreMessages(true);
 
       // Add to chats list if not already there
-      setChats(prevChats => {
-        const exists = prevChats.some(chat => chat.id === chat.id);
+      setChats((prevChats) => {
+        const exists = prevChats.some((chat) => chat.id === chat.id);
         if (!exists) {
           return [chat, ...prevChats];
         }
@@ -202,17 +200,13 @@ const Chat: React.FC = () => {
 
     // Subscribe to the new chat for real-time messages
     webSocketService.subscribeToChat(chat.id, (message: Message) => {
-      console.log("Received message via chat topic:", message);
-
       // If this is our own message, replace the optimistic message
       if (message.senderId === user?.id) {
         setSelectedChat((prev) => {
           if (prev && prev.id === message.chatId) {
             // Replace optimistic message with real one
-            const updatedMessages = prev.messages.map(m =>
-              m.id < 0 && m.senderId === user?.id && m.content === message.content
-                ? message
-                : m
+            const updatedMessages = prev.messages.map((m) =>
+              m.id < 0 && m.senderId === user?.id && m.content === message.content ? message : m
             );
 
             return {
@@ -227,7 +221,7 @@ const Chat: React.FC = () => {
         setSelectedChat((prev) => {
           if (prev && prev.id === message.chatId) {
             // Check if message already exists (to avoid duplicates)
-            const messageExists = prev.messages.some(m => m.id === message.id);
+            const messageExists = prev.messages.some((m) => m.id === message.id);
             if (messageExists) {
               return prev;
             }
@@ -244,7 +238,7 @@ const Chat: React.FC = () => {
         setChats((prevChats) => {
           return prevChats.map((c) => {
             if (c.id === message.chatId) {
-              const messageExists = c.messages.some(m => m.id === message.id);
+              const messageExists = c.messages.some((m) => m.id === message.id);
               if (messageExists) {
                 return c;
               }
@@ -265,24 +259,18 @@ const Chat: React.FC = () => {
     });
 
     // Subscribe to typing indicators for this chat
-    console.log('DEBUG: Subscribing to typing indicators for chat:', chat.id);
     webSocketService.subscribeToTyping(chat.id, (typingData: any) => {
-      console.log('DEBUG: Received typing data:', typingData, 'current user ID:', user?.id);
       if (typingData.userId !== user?.id) {
-        console.log('DEBUG: Processing typing indicator from user:', typingData.userId, 'isTyping:', typingData.isTyping);
         setTypingUsers((prev) => {
           const newSet = new Set(prev);
           if (typingData.isTyping) {
             newSet.add(typingData.userId);
-            console.log('DEBUG: Added user to typing users. New size:', newSet.size);
           } else {
             newSet.delete(typingData.userId);
-            console.log('DEBUG: Removed user from typing users. New size:', newSet.size);
           }
           return newSet;
         });
       } else {
-        console.log('DEBUG: Ignoring typing indicator from self');
       }
     });
 
@@ -335,7 +323,7 @@ const Chat: React.FC = () => {
       };
 
       // Update selected chat immediately (add to end for chronological order)
-      setSelectedChat(prev => {
+      setSelectedChat((prev) => {
         if (prev) {
           return {
             ...prev,
@@ -348,14 +336,13 @@ const Chat: React.FC = () => {
       });
 
       // Update chats list
-      setChats(prevChats =>
-        prevChats.map(chat =>
+      setChats((prevChats) =>
+        prevChats.map((chat) =>
           chat.id === selectedChat.id
             ? { ...chat, lastMessage: messageContent, lastMessageAt: optimisticMessage.createdAt }
             : chat
         )
       );
-
     } catch (error) {
       setError("Failed to send message");
       console.error("Error sending message:", error);
@@ -375,13 +362,11 @@ const Chat: React.FC = () => {
     setNewMessage(e.target.value);
 
     if (!selectedChat) {
-      console.log('DEBUG: No selected chat for typing indicator');
       return;
     }
 
     // Send typing indicator
     if (!isTyping) {
-      console.log('DEBUG: Sending typing START for chat:', selectedChat.id);
       webSocketService.sendTypingStatus(selectedChat.id, true);
       setIsTyping(true);
     }
@@ -393,7 +378,6 @@ const Chat: React.FC = () => {
 
     // Set new timeout to stop typing indicator
     const timeout = setTimeout(() => {
-      console.log('DEBUG: Sending typing STOP for chat:', selectedChat.id);
       webSocketService.sendTypingStatus(selectedChat.id, false);
       setIsTyping(false);
     }, 1000);
@@ -411,17 +395,17 @@ const Chat: React.FC = () => {
 
       if (messageData.content.length > 0) {
         // Add older messages to the end (since we display reversed, older messages go at end)
-        setSelectedChat(prev => {
+        setSelectedChat((prev) => {
           if (prev) {
             const allMessages = [...prev.messages, ...messageData.content];
             // Remove duplicates by ID
-            const uniqueMessages = allMessages.filter((message, index, array) =>
-              array.findIndex(m => m.id === message.id) === index
+            const uniqueMessages = allMessages.filter(
+              (message, index, array) => array.findIndex((m) => m.id === message.id) === index
             );
 
             return {
               ...prev,
-              messages: uniqueMessages
+              messages: uniqueMessages,
             };
           }
           return prev;
@@ -462,10 +446,7 @@ const Chat: React.FC = () => {
           <div className="chat-sidebar">
             <div className="chat-header">
               <h2>Chats</h2>
-              <button
-                className="new-chat-btn"
-                onClick={() => setShowConnectedUsers(!showConnectedUsers)}
-              >
+              <button className="new-chat-btn" onClick={() => setShowConnectedUsers(!showConnectedUsers)}>
                 {showConnectedUsers ? "Hide" : "New Chat"}
               </button>
             </div>
@@ -485,14 +466,19 @@ const Chat: React.FC = () => {
                       >
                         <div className="user-avatar">
                           {connectedUser.profilePictureUrl && connectedUser.profilePictureUrl !== "👤" ? (
-                            <img src={`http://localhost:8080${connectedUser.profilePictureUrl}`} alt={`${connectedUser.firstName}'s profile`} />
+                            <img
+                              src={`http://localhost:8080${connectedUser.profilePictureUrl}`}
+                              alt={`${connectedUser.firstName}'s profile`}
+                            />
                           ) : (
                             <div className="default-avatar">👤</div>
                           )}
-                          <span className={`online-indicator ${connectedUser.isOnline ? 'online' : 'offline'}`}></span>
+                          <span className={`online-indicator ${connectedUser.isOnline ? "online" : "offline"}`}></span>
                         </div>
                         <div className="user-info">
-                          <h4>{connectedUser.firstName} {connectedUser.lastName}</h4>
+                          <h4>
+                            {connectedUser.firstName} {connectedUser.lastName}
+                          </h4>
                           <span className="start-chat-text">Start chat</span>
                         </div>
                       </div>
@@ -516,11 +502,14 @@ const Chat: React.FC = () => {
                     >
                       <div className="chat-avatar">
                         {chat.otherUserProfilePictureUrl && chat.otherUserProfilePictureUrl !== "👤" ? (
-                          <img src={`http://localhost:8080${chat.otherUserProfilePictureUrl}`} alt={`${chat.otherUserName}'s profile`} />
+                          <img
+                            src={`http://localhost:8080${chat.otherUserProfilePictureUrl}`}
+                            alt={`${chat.otherUserName}'s profile`}
+                          />
                         ) : (
                           <div className="default-avatar">👤</div>
                         )}
-                        <span className={`online-indicator ${chat.otherUserIsOnline ? 'online' : 'offline'}`}></span>
+                        <span className={`online-indicator ${chat.otherUserIsOnline ? "online" : "offline"}`}></span>
                       </div>
                       <div className="chat-info">
                         <h4>{chat.otherUserName}</h4>
@@ -542,15 +531,20 @@ const Chat: React.FC = () => {
                     <div className="chat-user-info">
                       <div className="chat-user-avatar">
                         {selectedChat.otherUserProfilePictureUrl && selectedChat.otherUserProfilePictureUrl !== "👤" ? (
-                          <img src={`http://localhost:8080${selectedChat.otherUserProfilePictureUrl}`} alt={`${selectedChat.otherUserName}'s profile`} />
+                          <img
+                            src={`http://localhost:8080${selectedChat.otherUserProfilePictureUrl}`}
+                            alt={`${selectedChat.otherUserName}'s profile`}
+                          />
                         ) : (
                           <div className="default-avatar">👤</div>
                         )}
-                        <span className={`online-indicator-chat ${selectedChat.otherUserIsOnline ? 'online' : 'offline'}`}></span>
+                        <span
+                          className={`online-indicator-chat ${selectedChat.otherUserIsOnline ? "online" : "offline"}`}
+                        ></span>
                       </div>
                       <div className="chat-user-details">
                         <h2>{selectedChat.otherUserName}</h2>
-                        <span className="user-status">{selectedChat.otherUserIsOnline ? 'Online' : 'Offline'}</span>
+                        <span className="user-status">{selectedChat.otherUserIsOnline ? "Online" : "Offline"}</span>
                       </div>
                     </div>
                   </div>
@@ -566,11 +560,7 @@ const Chat: React.FC = () => {
                     <>
                       {hasMoreMessages && (
                         <div className="load-more-container">
-                          <button
-                            className="load-more-btn"
-                            onClick={loadMoreMessages}
-                            disabled={loadingMoreMessages}
-                          >
+                          <button className="load-more-btn" onClick={loadMoreMessages} disabled={loadingMoreMessages}>
                             {loadingMoreMessages ? "Loading..." : "Load More Messages"}
                           </button>
                         </div>
@@ -584,7 +574,10 @@ const Chat: React.FC = () => {
                               {message.senderId !== user?.id && (
                                 <div className="message-avatar">
                                   {message.senderProfilePictureUrl && message.senderProfilePictureUrl !== "👤" ? (
-                                    <img src={`http://localhost:8080${message.senderProfilePictureUrl}`} alt={`${message.senderName}'s profile`} />
+                                    <img
+                                      src={`http://localhost:8080${message.senderProfilePictureUrl}`}
+                                      alt={`${message.senderName}'s profile`}
+                                    />
                                   ) : (
                                     <div className="default-avatar">👤</div>
                                   )}
@@ -596,8 +589,8 @@ const Chat: React.FC = () => {
                               <div className="message-meta">
                                 <span className="message-time">{formatMessageTime(message.createdAt)}</span>
                                 {message.senderId === user?.id && (
-                                  <span className={`message-status ${message.isRead ? 'read' : 'sent'}`}>
-                                    {message.isRead ? '✓✓' : '✓'}
+                                  <span className={`message-status ${message.isRead ? "read" : "sent"}`}>
+                                    {message.isRead ? "✓✓" : "✓"}
                                   </span>
                                 )}
                               </div>
@@ -617,12 +610,16 @@ const Chat: React.FC = () => {
                         <span></span>
                       </div>
                       <span className="typing-text">
-                        {Array.from(typingUsers).map((userId) => {
-                          // Find the user name from connected users or chats
-                          const user = connectedUsers.find(u => u.id === userId) ||
-                            chats.find(c => c.otherUser.id === userId)?.otherUser;
-                          return user ? `${user.firstName} ${user.lastName}` : 'Someone';
-                        }).join(', ')} {typingUsers.size === 1 ? 'is' : 'are'} typing...
+                        {Array.from(typingUsers)
+                          .map((userId) => {
+                            // Find the user name from connected users or chats
+                            const user =
+                              connectedUsers.find((u) => u.id === userId) ||
+                              chats.find((c) => c.otherUser.id === userId)?.otherUser;
+                            return user ? `${user.firstName} ${user.lastName}` : "Someone";
+                          })
+                          .join(", ")}{" "}
+                        {typingUsers.size === 1 ? "is" : "are"} typing...
                       </span>
                     </div>
                   )}
@@ -638,11 +635,7 @@ const Chat: React.FC = () => {
                       rows={1}
                       className="message-textarea"
                     />
-                    <button
-                      onClick={sendMessage}
-                      disabled={!newMessage.trim()}
-                      className="send-button"
-                    >
+                    <button onClick={sendMessage} disabled={!newMessage.trim()} className="send-button">
                       <span className="send-icon">➤</span>
                     </button>
                   </div>

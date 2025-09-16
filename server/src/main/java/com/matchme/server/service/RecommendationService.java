@@ -37,17 +37,12 @@ public class RecommendationService {
     private RecommendationPreferencesRepository preferencesRepository;
 
     public List<RecommendationResponse> getRecommendations() {
-        System.out.println("=== RECOMMENDATION SERVICE CALLED ===");
         try {
             User currentUser;
             try {
                 currentUser = userService.getCurrentUser();
-                System.out.println("Current user found: " + currentUser.getId() + " - " + currentUser.getFirstName()
-                        + " " + currentUser.getLastName());
             } catch (RuntimeException e) {
-                System.err.println("Error getting current user: " + e.getMessage());
                 if (e.getMessage().contains("User not found")) {
-                    System.err.println("No authenticated user found");
                     return new ArrayList<>();
                 }
                 throw e;
@@ -55,22 +50,14 @@ public class RecommendationService {
 
             // currentUser cannot be null here due to the exception handling above
 
-            System.out.println("User profile completed: " + currentUser.isProfileCompleted());
 
             // Check if user has minimum required fields for recommendations 
             boolean hasMinimumProfile = currentUser.getFirstName() != null &&
                     currentUser.getLastName() != null &&
                     currentUser.getAge() != null;
 
-            System.out.println("User has minimum profile: " + hasMinimumProfile);
-            System.out.println("Profile fields: firstName=" + currentUser.getFirstName() +
-                    ", lastName=" + currentUser.getLastName() +
-                    ", age=" + currentUser.getAge() +
-                    ", gender=" + currentUser.getGender() +
-                    ", lookingFor=" + currentUser.getLookingFor());
 
             if (!hasMinimumProfile) {
-                System.out.println("User profile missing basic fields, returning empty recommendations");
                 return new ArrayList<>();
             }
 
@@ -82,7 +69,6 @@ public class RecommendationService {
                     .findTop10Recommendations(currentUser.getId());
 
             if (recommendations == null || recommendations.isEmpty()) {
-                System.out.println("No recommendations found for user " + currentUser.getId() + ", returning empty list");
                 return new ArrayList<>();
             }
 
@@ -91,14 +77,12 @@ public class RecommendationService {
                         if (r.getRecommendedUser() != null && r.getMatchScore() != null) {
                             return new RecommendationResponse(r.getRecommendedUser().getId(), r.getMatchScore());
                         } else {
-                            System.err.println("Invalid recommendation found: " + r);
                             return null;
                         }
                     })
                     .filter(Objects::nonNull)
                     .collect(Collectors.toList());
         } catch (Exception e) {
-            System.err.println("Error in getRecommendations: " + e.getMessage());
             e.printStackTrace();
             return new ArrayList<>();
         }
@@ -171,55 +155,34 @@ public class RecommendationService {
     }
 
     private void generateRecommendations(User user) {
-        System.out.println("=== GENERATING RECOMMENDATIONS FOR USER " + user.getId() + " ===");
 
         // Clear old dismissed recommendations to keep database clean
         clearOldDismissedRecommendations(user.getId());
 
-        // Check existing active recommendations for this user
-        List<Recommendation> existingRecommendations = recommendationRepository.findActiveRecommendations(user.getId());
-        System.out.println("Existing active recommendations count for user " + user.getId() + ": "
-                + existingRecommendations.size());
 
-        System.out.println(
-                "User has " + existingRecommendations.size() + " active recommendations, generating fresh ones...");
         clearExistingActiveRecommendations(user.getId());
 
         List<User> potentialMatches;
 
-        System.out.println("Generating recommendations for user: " + user.getId() + " (" + user.getFirstName() + " "
-                + user.getLastName() + ")");
-        System.out.println("User profile completed: " + user.isProfileCompleted());
-        System.out.println("User coordinates: lat=" + user.getLatitude() + ", lng=" + user.getLongitude()
-                + ", maxDistance=" + user.getMaxDistance());
-        System.out.println("User location: " + user.getLocation());
 
         // Use location based matching if coordinates are available
         if (user.getLatitude() != null && user.getLongitude() != null && user.getMaxDistance() != null) {
             potentialMatches = userRepository.findPotentialMatchesWithinDistance(
                     user.getId(), user.getLatitude(), user.getLongitude(), user.getMaxDistance());
-            System.out.println("Using distance-based matching. Found " + potentialMatches.size()
-                    + " potential matches within " + user.getMaxDistance() + "km");
         } else if (user.getLocation() != null) {
             potentialMatches = userRepository.findPotentialMatchesByLocation(user.getId(), user.getLocation());
-            System.out.println("Using location-based matching. Found " + potentialMatches.size()
-                    + " potential matches in " + user.getLocation());
         } else {
             potentialMatches = userRepository.findPotentialMatches(user.getId());
-            System.out.println("Using general matching. Found " + potentialMatches.size() + " potential matches");
         }
 
-        int recommendationsCreated = 0;
         for (User potentialMatch : potentialMatches) {
             // Skip if already connected
             if (connectionRepository.connectionExists(user.getId(), potentialMatch.getId())) {
-                System.out.println("Skipping " + potentialMatch.getFirstName() + " - already connected");
                 continue;
             }
 
             // Check gender compatibility
             if (!isGenderCompatible(user, potentialMatch)) {
-                System.out.println("Skipping " + potentialMatch.getFirstName() + " - gender not compatible");
                 continue;
             }
 
@@ -227,14 +190,10 @@ public class RecommendationService {
             Optional<Recommendation> existingRecommendation = recommendationRepository
                     .findByUserIdAndRecommendedUserId(user.getId(), potentialMatch.getId());
             if (existingRecommendation.isPresent()) {
-                System.out.println("Skipping " + potentialMatch.getFirstName() + " - already recommended (dismissed: "
-                        + existingRecommendation.get().isDismissed() + ")");
                 continue;
             }
 
             double matchScore = calculateMatchScore(user, potentialMatch);
-            System.out.println("Match score with " + potentialMatch.getFirstName() + " " + potentialMatch.getLastName()
-                    + ": " + matchScore);
 
             // Change the matchscore here for different results
             if (matchScore >= 0.4) {
@@ -243,12 +202,8 @@ public class RecommendationService {
                 recommendation.setRecommendedUser(potentialMatch);
                 recommendation.setMatchScore(matchScore);
                 recommendationRepository.save(recommendation);
-                recommendationsCreated++;
-                System.out.println("Created recommendation for " + potentialMatch.getFirstName() + " "
-                        + potentialMatch.getLastName() + " with score " + matchScore);
             }
         }
-        System.out.println("Total recommendations created: " + recommendationsCreated);
     }
 
 
@@ -363,7 +318,6 @@ public class RecommendationService {
     private void clearExistingActiveRecommendations(Long userId) {
         List<Recommendation> activeRecommendations = recommendationRepository.findActiveRecommendations(userId);
         recommendationRepository.deleteAll(activeRecommendations);
-        System.out.println("Cleared " + activeRecommendations.size() + " existing active recommendations");
     }
 
     private boolean isGenderCompatible(User user1, User user2) {
@@ -439,7 +393,6 @@ public class RecommendationService {
                 return "No authenticated user found";
             }
 
-            System.out.println("Force generating recommendations for user: " + currentUser.getId());
             generateRecommendations(currentUser);
 
             List<Recommendation> recommendations = recommendationRepository

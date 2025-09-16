@@ -358,7 +358,7 @@ const Profile: React.FC = () => {
 
       setProfilePictureUrl(response.data.profilePictureUrl);
       setMessage("Profile picture updated successfully!");
-    } catch (error) {
+    } catch {
       setMessage("Failed to upload profile picture. Please try again.");
     } finally {
       setUploadingPicture(false);
@@ -373,7 +373,7 @@ const Profile: React.FC = () => {
       await axios.delete("/me/profile/picture");
       setProfilePictureUrl("");
       setMessage("Profile picture removed successfully!");
-    } catch (error) {
+    } catch {
       setMessage("Failed to remove profile picture. Please try again.");
     } finally {
       setUploadingPicture(false);

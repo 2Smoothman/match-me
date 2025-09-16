@@ -57,7 +57,6 @@ const Recommendations: React.FC = () => {
   const [preferencesLoading, setPreferencesLoading] = useState(false);
 
   useEffect(() => {
-    console.log("Component mounted, fetching data...");
     fetchCurrentUserLocation();
     fetchRecommendations();
     fetchPreferences();
@@ -65,14 +64,7 @@ const Recommendations: React.FC = () => {
 
   useEffect(() => {
     // Recalculate distances when current user location is available and recommendations are loaded
-    console.log("Distance calculation effect triggered:", {
-      currentUserLocation,
-      recommendationsCount: recommendations.length,
-      distancesCalculated,
-    });
     if (currentUserLocation && recommendations.length > 0 && !distancesCalculated) {
-      console.log("Current user location:", currentUserLocation);
-      console.log("Calculating distances for", recommendations.length, "recommendations");
       const hasUndefinedDistances = recommendations.some((rec) => rec.distance === undefined);
 
       if (hasUndefinedDistances) {
@@ -82,9 +74,6 @@ const Recommendations: React.FC = () => {
               recommendation.profile.latitude && recommendation.profile.longitude
                 ? calculateDistance(recommendation.profile.latitude, recommendation.profile.longitude)
                 : undefined;
-            console.log(
-              `User ${recommendation.profile.firstName}: lat=${recommendation.profile.latitude}, lng=${recommendation.profile.longitude}, distance=${distance}`
-            );
             return {
               ...recommendation,
               distance: distance,
@@ -98,17 +87,12 @@ const Recommendations: React.FC = () => {
 
   const fetchCurrentUserLocation = async () => {
     try {
-      console.log("Fetching current user location...");
       const response = await axios.get("/profile");
       const profile = response.data;
-      console.log("Profile response:", profile);
-      console.log("Profile coordinates:", { lat: profile.latitude, lng: profile.longitude });
 
       if (profile.latitude && profile.longitude) {
-        console.log("Setting current user location:", { lat: profile.latitude, lng: profile.longitude });
         setCurrentUserLocation({ lat: profile.latitude, lng: profile.longitude });
       } else {
-        console.log("No coordinates found in profile");
       }
     } catch (error) {
       console.error("Failed to fetch current user location:", error);
@@ -121,12 +105,8 @@ const Recommendations: React.FC = () => {
       setError("");
       setDistancesCalculated(false); // Reset flag when fetching new recommendations
 
-      console.log("Fetching recommendations...");
       // Get recommendations with match scores
       const recommendationResponse = await axios.get("/recommendations/with-scores");
-      console.log("Raw API response:", recommendationResponse);
-      console.log("Response status:", recommendationResponse.status);
-      console.log("Response data:", recommendationResponse.data);
 
       // Handle both array and object responses
       let recommendationsData: { userId: number; matchScore: number }[] = [];
@@ -139,8 +119,6 @@ const Recommendations: React.FC = () => {
         recommendationsData = recommendationResponse.data.content;
       }
 
-      console.log("Parsed recommendations data:", recommendationsData);
-
       if (recommendationsData.length === 0) {
         setRecommendations([]);
         return;
@@ -151,21 +129,15 @@ const Recommendations: React.FC = () => {
 
       for (const recommendation of recommendationsData) {
         try {
-          console.log(`Processing recommendation:`, recommendation);
-          console.log(`Fetching profile and bio for userId: ${recommendation.userId}`);
-
           // Fetch profile using the regular endpoint (now includes recommendation access logic)
           const profileResponse = await axios.get(`/users/${recommendation.userId}`);
-          console.log(`Profile response for user ${recommendation.userId}:`, profileResponse.data);
 
           // Fetch bio using the regular endpoint (now includes recommendation access logic)
           let bioData = null;
           try {
             const bioResponse = await axios.get(`/users/${recommendation.userId}/bio`);
             bioData = bioResponse.data;
-            console.log(`Bio response for user ${recommendation.userId}:`, bioData);
           } catch (bioError) {
-            console.log(`No bio data for user ${recommendation.userId}, using defaults`);
             // Create default bio data structure
             bioData = {
               id: recommendation.userId,
@@ -194,19 +166,13 @@ const Recommendations: React.FC = () => {
       // Sort by match score (highest first)
       recommendationCards.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
 
-      console.log("Final recommendation cards:", recommendationCards);
-
       // Calculate distances if current user location is available
       if (currentUserLocation) {
-        console.log("Calculating distances immediately...");
         const cardsWithDistance = recommendationCards.map((recommendation) => {
           const distance =
             recommendation.profile.latitude && recommendation.profile.longitude
               ? calculateDistance(recommendation.profile.latitude, recommendation.profile.longitude)
               : undefined;
-          console.log(
-            `User ${recommendation.profile.firstName}: lat=${recommendation.profile.latitude}, lng=${recommendation.profile.longitude}, distance=${distance}`
-          );
           return {
             ...recommendation,
             distance: distance,

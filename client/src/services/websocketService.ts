@@ -26,22 +26,15 @@ class WebSocketService {
       this.stompClient = Stomp.over(socket);
 
       if (this.stompClient) {
-        // Enable debug logging (can be removed in production)
-        // this.stompClient.debug = (str) => {
-        //   console.log("STOMP Debug:", str);
-        // };
-
         this.stompClient.connect(
           {
             Authorization: `Bearer ${token}`,
           },
           () => {
             this.isConnected = true;
-            console.log("Connected to WebSocket successfully");
             resolve();
           },
           (error) => {
-            console.error("WebSocket connection error:", error);
             reject(error);
           }
         );
@@ -54,7 +47,6 @@ class WebSocketService {
   disconnect() {
     if (this.stompClient && this.isConnected) {
       this.stompClient.disconnect(() => {
-        console.log("Disconnected from WebSocket");
         this.isConnected = false;
       });
     }
@@ -64,7 +56,6 @@ class WebSocketService {
     if (this.stompClient && this.isConnected) {
       this.stompClient.send("/app/chat.sendMessage", {}, JSON.stringify(messageRequest));
     } else {
-      console.error("WebSocket not connected");
     }
   }
 
@@ -120,16 +111,11 @@ class WebSocketService {
   }
 
   subscribeToTyping(chatId: number, callback: (typingData: any) => void) {
-    console.log('DEBUG: WebSocket subscribeToTyping called:', { chatId, connected: this.isConnected });
     if (this.stompClient && this.isConnected) {
-      console.log('DEBUG: Subscribing to typing topic:', `/topic/chat/${chatId}/typing`);
       this.stompClient.subscribe(`/topic/chat/${chatId}/typing`, (message) => {
-        console.log('DEBUG: Received typing message via WebSocket:', message.body);
         const typingData = JSON.parse(message.body);
         callback(typingData);
       });
-    } else {
-      console.log('DEBUG: Cannot subscribe to typing - WebSocket not connected');
     }
   }
 
@@ -140,15 +126,15 @@ class WebSocketService {
   }
 
   sendTypingStatus(chatId: number, isTyping: boolean) {
-    console.log('DEBUG: WebSocket sendTypingStatus called:', { chatId, isTyping, connected: this.isConnected });
     if (this.stompClient && this.isConnected) {
-      console.log('DEBUG: Sending typing status via WebSocket');
-      this.stompClient.send("/app/chat.typing", {}, JSON.stringify({
-        chatId: chatId,
-        isTyping: isTyping
-      }));
-    } else {
-      console.log('DEBUG: Cannot send typing status - WebSocket not connected');
+      this.stompClient.send(
+        "/app/chat.typing",
+        {},
+        JSON.stringify({
+          chatId: chatId,
+          isTyping: isTyping,
+        })
+      );
     }
   }
 
