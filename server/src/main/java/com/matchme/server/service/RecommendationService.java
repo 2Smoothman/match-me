@@ -160,6 +160,7 @@ public class RecommendationService {
         preferences.setMusicWeight(preferencesRequest.getMusicWeight());
         preferences.setFoodWeight(preferencesRequest.getFoodWeight());
         preferences.setLifestyleWeight(preferencesRequest.getLifestyleWeight());
+        preferences.setPreferredGender(preferencesRequest.getPreferredGender());
 
         preferences = preferencesRepository.save(preferences);
 
@@ -366,18 +367,31 @@ public class RecommendationService {
     }
 
     private boolean isGenderCompatible(User user1, User user2) {
-        // If either user hasn't specified what they're looking for, allow the match
-        if (user1.getLookingFor() == null || user2.getLookingFor() == null) {
-            return true;
+        // Check relationship type compatibility first
+        if (user1.getLookingFor() != null && user2.getLookingFor() != null) {
+            // If either user is looking for "ANY", they're compatible with everyone
+            if (user1.getLookingFor() == User.LookingFor.ANY || user2.getLookingFor() == User.LookingFor.ANY) {
+                // Continue to gender check
+            } else if (user1.getLookingFor() != user2.getLookingFor()) {
+                // Both users must be looking for the same type of relationship
+                return false;
+            }
         }
 
-        // If either user is looking for "ANY", they're compatible with everyone
-        if (user1.getLookingFor() == User.LookingFor.ANY || user2.getLookingFor() == User.LookingFor.ANY) {
-            return true;
+        // Check gender preference compatibility
+        RecommendationPreferences preferences = preferencesRepository.findByUserId(user1.getId())
+                .orElse(null);
+        
+        if (preferences != null && preferences.getPreferredGender() != null) {
+            // User has a specific gender preference
+            if (user2.getGender() == null) {
+                return true; // Allow if potential match hasn't specified gender
+            }
+            return preferences.getPreferredGender() == user2.getGender();
         }
 
-        // Both users must be looking for the same type of relationship
-        return user1.getLookingFor() == user2.getLookingFor();
+        // If no gender preference is set, allow all matches
+        return true;
     }
 
     public String debugDatabaseState() {

@@ -52,6 +52,7 @@ const Recommendations: React.FC = () => {
     musicWeight: 0.15,
     foodWeight: 0.1,
     lifestyleWeight: 0.1,
+    preferredGender: null as string | null,
   });
   const [preferencesLoading, setPreferencesLoading] = useState(false);
 
@@ -330,6 +331,7 @@ const Recommendations: React.FC = () => {
       musicWeight: 0.15,
       foodWeight: 0.1,
       lifestyleWeight: 0.1,
+      preferredGender: null,
     });
   };
 
@@ -461,6 +463,21 @@ const Recommendations: React.FC = () => {
                     onChange={(e) => handlePreferenceChange("lifestyleWeight", parseFloat(e.target.value))}
                   />
                   <span>{Math.round(preferences.lifestyleWeight * 100)}%</span>
+                </div>
+              </div>
+
+              <div className="preference-item">
+                <label>Gender Preference</label>
+                <div className="gender-selector">
+                  <select
+                    value={preferences.preferredGender || ""}
+                    onChange={(e) => handlePreferenceChange("preferredGender", e.target.value || null)}
+                  >
+                    <option value="">Any Gender</option>
+                    <option value="MALE">Male</option>
+                    <option value="FEMALE">Female</option>
+                    <option value="OTHER">Other</option>
+                  </select>
                 </div>
               </div>
             </div>

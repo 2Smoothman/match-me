@@ -34,6 +34,10 @@ public class RecommendationPreferences {
     @Column(name = "lifestyle_weight", nullable = false)
     private Double lifestyleWeight = 0.1; // Default 10%
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferred_gender")
+    private User.Gender preferredGender; // Default null means any gender
+
     @Column(name = "created_at", nullable = false)
     private java.time.LocalDateTime createdAt;
 
