@@ -153,11 +153,11 @@ const Recommendations: React.FC = () => {
           console.log(`Processing recommendation:`, recommendation);
           console.log(`Fetching profile and bio for userId: ${recommendation.userId}`);
 
-          // Fetch profile first (required)
+          // Fetch profile using the regular endpoint (now includes recommendation access logic)
           const profileResponse = await axios.get(`/users/${recommendation.userId}/profile`);
           console.log(`Profile response for user ${recommendation.userId}:`, profileResponse.data);
 
-          // Fetch bio (optional - don't fail if it doesn't exist)
+          // Fetch bio using the regular endpoint (now includes recommendation access logic)
           let bioData = null;
           try {
             const bioResponse = await axios.get(`/users/${recommendation.userId}/bio`);
@@ -174,7 +174,7 @@ const Recommendations: React.FC = () => {
               lifestyle: "",
               gender: profileResponse.data.gender || "",
               lookingFor: profileResponse.data.lookingFor || "",
-              age: profileResponse.data.age || 0
+              age: profileResponse.data.age || 0,
             };
           }
 
@@ -376,13 +376,7 @@ const Recommendations: React.FC = () => {
               <p>Based on your interests, preferences, and location</p>
             </div>
 
-            <button
-              className="preferences-btn"
-              onClick={() => setShowPreferences(!showPreferences)}
-            >
-
-
-
+            <button className="preferences-btn" onClick={() => setShowPreferences(!showPreferences)}>
               ⚙️ Customize Algorithm
             </button>
           </div>
@@ -476,14 +470,7 @@ const Recommendations: React.FC = () => {
                 Reset to Defaults
               </button>
 
-              <button
-                onClick={updatePreferences}
-                className="save-btn"
-                disabled={preferencesLoading}
-              >
-
-             
-
+              <button onClick={updatePreferences} className="save-btn" disabled={preferencesLoading}>
                 {preferencesLoading ? "Saving..." : "Save & Refresh"}
               </button>
             </div>
@@ -544,8 +531,9 @@ const Recommendations: React.FC = () => {
 
                   <div className="user-details">
                     <span className="age-gender">
-                      {recommendation.profile.age}, {recommendation.profile.gender}
+                      👤 {recommendation.profile.age}, {recommendation.profile.gender}
                     </span>
+                    <span className="looking-for">💫 Looking for: {recommendation.profile.lookingFor}</span>
                     <span className="location">
                       📍 {recommendation.profile.location}
                       {recommendation.distance !== undefined && recommendation.distance > 0 && (
@@ -555,30 +543,45 @@ const Recommendations: React.FC = () => {
                   </div>
 
                   {recommendation.profile.about && (
-                    <p className="about-text">
-                      {recommendation.profile.about.length > 120
-                        ? `${recommendation.profile.about.substring(0, 120)}...`
-                        : recommendation.profile.about}
-                    </p>
+                    <div className="about-section">
+                      <span className="about-label">💬 About:</span>
+                      <p className="about-text">
+                        {recommendation.profile.about.length > 120
+                          ? `${recommendation.profile.about.substring(0, 120)}...`
+                          : recommendation.profile.about}
+                      </p>
+                    </div>
                   )}
 
                   <div className="preferences-section">
                     {recommendation.bio.interests && (
                       <div className="preference-item">
-                        <span className="preference-label">Interests:</span>
+                        <span className="preference-label">🎯 Interests:</span>
                         <span className="preference-value">{formatPreferences(recommendation.bio.interests)}</span>
                       </div>
                     )}
 
                     {recommendation.bio.musicPreferences && (
                       <div className="preference-item">
-                        <span className="preference-label">Music:</span>
+                        <span className="preference-label">🎵 Music:</span>
                         <span className="preference-value">{formatPreferences(recommendation.bio.musicPreferences, 2)}</span>
                       </div>
                     )}
-                  </div>
 
-                  {recommendation.bio.lifestyle && <div className="lifestyle-tag">{recommendation.bio.lifestyle}</div>}
+                    {recommendation.bio.foodPreferences && (
+                      <div className="preference-item">
+                        <span className="preference-label">🍽️ Food:</span>
+                        <span className="preference-value">{formatPreferences(recommendation.bio.foodPreferences, 2)}</span>
+                      </div>
+                    )}
+
+                    {recommendation.bio.lifestyle && (
+                      <div className="preference-item">
+                        <span className="preference-label">🌱 Lifestyle:</span>
+                        <span className="preference-value">{recommendation.bio.lifestyle}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="card-actions">

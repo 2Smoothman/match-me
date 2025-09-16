@@ -184,19 +184,92 @@
 }
 
 .user-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   margin-bottom: 1rem;
   font-size: 0.9rem;
   color: #666;
+}
+
+.age-gender {
+  font-weight: 500;
+  color: #333;
+}
+
+.looking-for {
+  font-weight: 500;
+  color: #007bff;
+  font-size: 0.85rem;
+}
+
+.location {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
 }
 
 .age-location {
   font-weight: 500;
 }
 
+.about-section {
+  margin-bottom: 1rem;
+  background-color: #f0f8ff;
+  border-radius: 6px;
+  padding: 1rem;
+  border: 1px solid #e3f2fd;
+}
+
+.about-label {
+  font-weight: 600;
+  color: #1976d2;
+  font-size: 0.85rem;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
 .about-text {
   color: #555;
   line-height: 1.5;
+  margin: 0;
   font-size: 0.9rem;
+}
+
+.preferences-section {
+  margin-bottom: 1rem;
+  background-color: #f8f9fa;
+  border-radius: 6px;
+  padding: 1rem;
+  border: 1px solid #e9ecef;
+}
+
+.preference-item {
+  display: flex;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  align-items: flex-start;
+}
+
+.preference-item:last-child {
+  margin-bottom: 0;
+}
+
+.preference-label {
+  font-weight: 600;
+  color: #333;
+  min-width: 80px;
+  margin-right: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.preference-value {
+  color: #666;
+  flex: 1;
+  line-height: 1.4;
 }
 
 .connection-actions {
@@ -270,6 +343,20 @@
 }
 
 .request-content {
+  margin-bottom: 1rem;
+}
+
+.request-content .user-details {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.request-content .about-section {
+  margin-bottom: 1rem;
+}
+
+.request-content .preferences-section {
   margin-bottom: 1rem;
 }
 

@@ -29,6 +29,8 @@ public class ConnectionResponse {
         private String profilePictureUrl;
         private String about;
         private Integer age;
+        private String gender;
+        private String lookingFor;
         private String location;
         private Boolean isOnline;
         
@@ -40,6 +42,8 @@ public class ConnectionResponse {
             summary.setProfilePictureUrl(user.getProfilePictureUrl());
             summary.setAbout(user.getAbout());
             summary.setAge(user.getAge());
+            summary.setGender(user.getGender() != null ? user.getGender().toString() : null);
+            summary.setLookingFor(user.getLookingFor() != null ? user.getLookingFor().toString() : null);
             summary.setLocation(user.getLocation());
             summary.setIsOnline(user.isOnline());
             return summary;

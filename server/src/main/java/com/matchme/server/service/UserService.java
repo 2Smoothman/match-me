@@ -5,6 +5,7 @@ import com.matchme.server.dto.UserProfileResponse;
 import com.matchme.server.entity.User;
 import com.matchme.server.repository.UserRepository;
 import com.matchme.server.repository.ConnectionRepository;
+import com.matchme.server.repository.RecommendationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,9 @@ public class UserService {
 
     @Autowired
     private ConnectionRepository connectionRepository;
+
+    @Autowired
+    private RecommendationRepository recommendationRepository;
 
     public User getCurrentUser() {
         try {
@@ -42,12 +46,27 @@ public class UserService {
 
         // Check if users are connected
         boolean areConnected = connectionRepository.areUsersConnected(currentUser.getId(), userId);
+        System.out.println("Users " + currentUser.getId() + " and " + userId + " are connected: " + areConnected);
+        
+        // Check if the user is recommended to current user
+        boolean isRecommended = recommendationRepository.existsByUserIdAndRecommendedUserId(currentUser.getId(), userId);
+        System.out.println("User " + userId + " is recommended to " + currentUser.getId() + ": " + isRecommended);
+        
+        // Check if there's a pending connection request between users
+        boolean isRequestingConnection = isPendingConnectionRequest(currentUser.getId(), userId);
+        System.out.println("Pending connection request between " + currentUser.getId() + " and " + userId + ": " + isRequestingConnection);
 
         if (areConnected) {
             // Show full profile for connected users, but still hide email
+            System.out.println("Returning full profile for connected users");
+            return UserProfileResponse.fromUserForOther(user);
+        } else if (isRecommended || isRequestingConnection) {
+            // Show full profile for recommended users or users with pending connection requests
+            System.out.println("Returning full profile for recommended/pending connection users");
             return UserProfileResponse.fromUserForOther(user);
         } else {
             // Show limited profile for non-connected users
+            System.out.println("Returning limited profile for non-connected users");
             return UserProfileResponse.fromUserLimited(user);
         }
     }
@@ -57,13 +76,24 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Check if users are connected - bio should only be visible to connected users
+        // Check if users are connected
         boolean areConnected = connectionRepository.areUsersConnected(currentUser.getId(), userId);
+        System.out.println("Bio access - Users " + currentUser.getId() + " and " + userId + " are connected: " + areConnected);
+        
+        // Check if the user is recommended to current user
+        boolean isRecommended = recommendationRepository.existsByUserIdAndRecommendedUserId(currentUser.getId(), userId);
+        System.out.println("Bio access - User " + userId + " is recommended to " + currentUser.getId() + ": " + isRecommended);
+        
+        // Check if there's a pending connection request between users
+        boolean isRequestingConnection = isPendingConnectionRequest(currentUser.getId(), userId);
+        System.out.println("Bio access - Pending connection request between " + currentUser.getId() + " and " + userId + ": " + isRequestingConnection);
 
-        if (!areConnected) {
-            throw new RuntimeException("Bio not accessible - users are not connected");
+        if (!areConnected && !isRecommended && !isRequestingConnection) {
+            System.out.println("Bio access denied - users are not connected, recommended, or have pending connection request");
+            throw new RuntimeException("Bio not accessible - users are not connected, recommended, or have pending connection request");
         }
 
+        System.out.println("Bio access granted");
         return UserBioResponse.fromUser(user);
     }
 
@@ -75,6 +105,25 @@ public class UserService {
     public UserBioResponse getCurrentUserBio() {
         User user = getCurrentUser();
         return UserBioResponse.fromUser(user);
+    }
+
+    // Helper method to check if there's a pending connection request between two users
+    private boolean isPendingConnectionRequest(Long user1Id, Long user2Id) {
+        // Check if user1 has a pending request to user2
+        Optional<com.matchme.server.entity.Connection> connection1 = connectionRepository
+                .findByRequesterIdAndReceiverId(user1Id, user2Id);
+        if (connection1.isPresent() && connection1.get().getStatus() == com.matchme.server.entity.Connection.ConnectionStatus.PENDING) {
+            return true;
+        }
+        
+        // Check if user2 has a pending request to user1
+        Optional<com.matchme.server.entity.Connection> connection2 = connectionRepository
+                .findByRequesterIdAndReceiverId(user2Id, user1Id);
+        if (connection2.isPresent() && connection2.get().getStatus() == com.matchme.server.entity.Connection.ConnectionStatus.PENDING) {
+            return true;
+        }
+        
+        return false;
     }
 
     public User updateProfile(User profileUpdate) {

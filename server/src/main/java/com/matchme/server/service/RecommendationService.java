@@ -57,8 +57,7 @@ public class RecommendationService {
 
             System.out.println("User profile completed: " + currentUser.isProfileCompleted());
 
-            // Check if user has minimum required fields for recommendations - made more
-            // lenient
+            // Check if user has minimum required fields for recommendations 
             boolean hasMinimumProfile = currentUser.getFirstName() != null &&
                     currentUser.getLastName() != null &&
                     currentUser.getAge() != null;
@@ -83,18 +82,8 @@ public class RecommendationService {
                     .findTop10Recommendations(currentUser.getId());
 
             if (recommendations == null || recommendations.isEmpty()) {
-                System.out.println(
-                        "No recommendations found for user " + currentUser.getId() + ", trying fallback generation...");
-
-                // Fallback: try to generate recommendations with even more lenient criteria
-                generateFallbackRecommendations(currentUser);
-
-                recommendations = recommendationRepository.findTop10Recommendations(currentUser.getId());
-
-                if (recommendations == null || recommendations.isEmpty()) {
-                    System.out.println("Still no recommendations after fallback, returning empty list");
-                    return new ArrayList<>();
-                }
+                System.out.println("No recommendations found for user " + currentUser.getId() + ", returning empty list");
+                return new ArrayList<>();
             }
 
             return recommendations.stream()
@@ -116,9 +105,6 @@ public class RecommendationService {
     }
 
     public List<RecommendationWithScoreResponse> getRecommendationsWithScores() {
-        // This method returns the same data as getRecommendations() but with a
-        // different DTO
-        // Since both DTOs have the same structure, we can reuse the logic
         List<RecommendationResponse> recommendations = getRecommendations();
         return recommendations.stream()
                 .map(r -> new RecommendationWithScoreResponse(r.getUserId(), r.getMatchScore()))
@@ -194,7 +180,6 @@ public class RecommendationService {
         System.out.println("Existing active recommendations count for user " + user.getId() + ": "
                 + existingRecommendations.size());
 
-        // Always generate fresh recommendations for now to ensure we have some
         System.out.println(
                 "User has " + existingRecommendations.size() + " active recommendations, generating fresh ones...");
         clearExistingActiveRecommendations(user.getId());
@@ -208,7 +193,7 @@ public class RecommendationService {
                 + ", maxDistance=" + user.getMaxDistance());
         System.out.println("User location: " + user.getLocation());
 
-        // Use location-based matching if coordinates are available
+        // Use location based matching if coordinates are available
         if (user.getLatitude() != null && user.getLongitude() != null && user.getMaxDistance() != null) {
             potentialMatches = userRepository.findPotentialMatchesWithinDistance(
                     user.getId(), user.getLatitude(), user.getLongitude(), user.getMaxDistance());
@@ -237,7 +222,7 @@ public class RecommendationService {
                 continue;
             }
 
-            // Check if recommendation already exists (including dismissed ones)
+            // Check if recommendation already exists 
             Optional<Recommendation> existingRecommendation = recommendationRepository
                     .findByUserIdAndRecommendedUserId(user.getId(), potentialMatch.getId());
             if (existingRecommendation.isPresent()) {
@@ -250,8 +235,8 @@ public class RecommendationService {
             System.out.println("Match score with " + potentialMatch.getFirstName() + " " + potentialMatch.getLastName()
                     + ": " + matchScore);
 
-            // Only create recommendation if match score is above threshold (5%)
-            if (matchScore >= 0.05) {
+            // Change the matchscore here for different results
+            if (matchScore >= 0.4) {
                 Recommendation recommendation = new Recommendation();
                 recommendation.setUser(user);
                 recommendation.setRecommendedUser(potentialMatch);
@@ -265,54 +250,6 @@ public class RecommendationService {
         System.out.println("Total recommendations created: " + recommendationsCreated);
     }
 
-    private void generateFallbackRecommendations(User user) {
-        System.out.println("=== FALLBACK RECOMMENDATION GENERATION ===");
-
-        // Get ALL users except the current user - very lenient
-        List<User> allUsers = userRepository.findAll().stream()
-                .filter(u -> !u.getId().equals(user.getId()))
-                .filter(u -> u.getFirstName() != null && u.getLastName() != null)
-                .collect(Collectors.toList());
-
-        System.out.println("Fallback: Found " + allUsers.size() + " potential matches");
-
-        int recommendationsCreated = 0;
-        for (User potentialMatch : allUsers) {
-            // Skip if already connected
-            if (connectionRepository.connectionExists(user.getId(), potentialMatch.getId())) {
-                continue;
-            }
-
-            // Check if recommendation already exists
-            Optional<Recommendation> existingRecommendation = recommendationRepository
-                    .findByUserIdAndRecommendedUserId(user.getId(), potentialMatch.getId());
-            if (existingRecommendation.isPresent()) {
-                continue;
-            }
-
-            // Use a simple score calculation for fallback
-            double matchScore = 0.3; // Base score for fallback
-            if (potentialMatch.getAge() != null && user.getAge() != null) {
-                int ageDiff = Math.abs(user.getAge() - potentialMatch.getAge());
-                matchScore += Math.max(0, 0.2 - (ageDiff / 50.0)); // Very lenient age scoring
-            }
-
-            // Create recommendation with any score above 0.1
-            if (matchScore >= 0.1) {
-                Recommendation recommendation = new Recommendation();
-                recommendation.setUser(user);
-                recommendation.setRecommendedUser(potentialMatch);
-                recommendation.setMatchScore(matchScore);
-                recommendationRepository.save(recommendation);
-                recommendationsCreated++;
-
-                if (recommendationsCreated >= 10)
-                    break; // Limit to 10 fallback recommendations
-            }
-        }
-
-        System.out.println("Fallback recommendations created: " + recommendationsCreated);
-    }
 
     private double calculateMatchScore(User user1, User user2) {
         // Get user's custom preferences or use defaults
@@ -329,8 +266,7 @@ public class RecommendationService {
         // Age compatibility - made more lenient
         if (user1.getAge() != null && user2.getAge() != null) {
             int ageDiff = Math.abs(user1.getAge() - user2.getAge());
-            double ageScore = Math.max(0.3, 1.0 - (ageDiff / 30.0)); // More lenient: starts at 0.3 and uses 30 year
-                                                                     // range
+            double ageScore = Math.max(0.3, 1.0 - (ageDiff / 30.0)); 
             score += ageScore * preferences.getAgeWeight();
             totalWeight += preferences.getAgeWeight();
         }
@@ -370,11 +306,11 @@ public class RecommendationService {
     private RecommendationPreferences getDefaultPreferences(User user) {
         RecommendationPreferences preferences = new RecommendationPreferences();
         preferences.setUser(user);
-        preferences.setAgeWeight(0.3); // Increased from 0.2
-        preferences.setInterestsWeight(0.4); // Decreased from 0.45
-        preferences.setMusicWeight(0.1); // Decreased from 0.15
-        preferences.setFoodWeight(0.1); // Same
-        preferences.setLifestyleWeight(0.1); // Same
+        preferences.setAgeWeight(0.3); 
+        preferences.setInterestsWeight(0.4); 
+        preferences.setMusicWeight(0.1); 
+        preferences.setFoodWeight(0.1); 
+        preferences.setLifestyleWeight(0.1); 
         return preferences;
     }
 
@@ -424,29 +360,24 @@ public class RecommendationService {
     }
 
     private void clearExistingActiveRecommendations(Long userId) {
-        // Delete all active (non-dismissed) recommendations to generate fresh ones
         List<Recommendation> activeRecommendations = recommendationRepository.findActiveRecommendations(userId);
         recommendationRepository.deleteAll(activeRecommendations);
         System.out.println("Cleared " + activeRecommendations.size() + " existing active recommendations");
     }
 
     private boolean isGenderCompatible(User user1, User user2) {
-        // If either user hasn't specified gender or looking for, allow the match
-        if (user1.getGender() == null || user2.getGender() == null ||
-                user1.getLookingFor() == null || user2.getLookingFor() == null) {
+        // If either user hasn't specified what they're looking for, allow the match
+        if (user1.getLookingFor() == null || user2.getLookingFor() == null) {
             return true;
         }
 
-        // Make gender compatibility more lenient
-        // Only exclude matches if both users are explicitly looking for opposite gender
-        // dating
-        if (user1.getLookingFor() == User.LookingFor.DATING && user2.getLookingFor() == User.LookingFor.DATING) {
-            // For dating, prefer opposite gender but allow same gender too
-            return true; // Allow all dating matches regardless of gender
+        // If either user is looking for "ANY", they're compatible with everyone
+        if (user1.getLookingFor() == User.LookingFor.ANY || user2.getLookingFor() == User.LookingFor.ANY) {
+            return true;
         }
 
-        // For all other cases (friendship, professional, any), allow all matches
-        return true;
+        // Both users must be looking for the same type of relationship
+        return user1.getLookingFor() == user2.getLookingFor();
     }
 
     public String debugDatabaseState() {

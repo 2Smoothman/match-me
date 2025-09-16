@@ -10,13 +10,31 @@ interface User {
   profilePictureUrl: string;
   about: string;
   age: number;
+  gender: string;
+  lookingFor: string;
   location: string;
   isOnline: boolean;
 }
 
+interface UserBio {
+  id: number;
+  interests: string;
+  musicPreferences: string;
+  foodPreferences: string;
+  lifestyle: string;
+  gender: string;
+  lookingFor: string;
+  age: number;
+}
+
+interface UserWithBio {
+  user: User;
+  bio: UserBio;
+}
+
 interface Connection {
   id: number;
-  requester: User;
+  requester: UserWithBio;
   receiver: User;
   status: string;
   createdAt: string;
@@ -24,7 +42,7 @@ interface Connection {
 
 const Connections: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"connections" | "requests">("connections");
-  const [connections, setConnections] = useState<User[]>([]);
+  const [connections, setConnections] = useState<UserWithBio[]>([]);
   const [pendingRequests, setPendingRequests] = useState<Connection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -44,13 +62,30 @@ const Connections: React.FC = () => {
         return;
       }
 
-      // Fetch user details for each connection
-      const userPromises = connectionIds.map((id: number) => axios.get(`/users/${id}/profile`));
+      // Fetch user details and bio data for each connection
+      const userWithBioPromises = connectionIds.map(async (id: number) => {
+        const [profileResponse, bioResponse] = await Promise.all([
+          axios.get(`/users/${id}/profile`),
+          axios.get(`/users/${id}/bio`).catch(() => ({ data: null })), // Bio might not exist
+        ]);
 
-      const userResponses = await Promise.all(userPromises);
-      const users = userResponses.map((response) => response.data);
+        return {
+          user: profileResponse.data,
+          bio: bioResponse.data || {
+            id,
+            interests: "",
+            musicPreferences: "",
+            foodPreferences: "",
+            lifestyle: "",
+            gender: profileResponse.data.gender || "",
+            lookingFor: profileResponse.data.lookingFor || "",
+            age: profileResponse.data.age || 0,
+          },
+        };
+      });
 
-      setConnections(users);
+      const usersWithBio = await Promise.all(userWithBioPromises);
+      setConnections(usersWithBio);
     } catch (error) {
       console.error("Failed to fetch connections:", error);
       setError("Failed to load connections");
@@ -60,7 +95,43 @@ const Connections: React.FC = () => {
   const fetchPendingRequests = async () => {
     try {
       const response = await axios.get("/connections/requests");
-      setPendingRequests(response.data);
+      const requests = response.data;
+
+      // Fetch bio data for each requester using the regular endpoint (now includes recommendation access logic)
+      const requestsWithBio = await Promise.all(
+        requests.map(async (request: any) => {
+          try {
+            const bioResponse = await axios.get(`/users/${request.requester.id}/bio`);
+            return {
+              ...request,
+              requester: {
+                user: request.requester,
+                bio: bioResponse.data,
+              },
+            };
+          } catch (bioError) {
+            // If bio doesn't exist, use default values
+            return {
+              ...request,
+              requester: {
+                user: request.requester,
+                bio: {
+                  id: request.requester.id,
+                  interests: "",
+                  musicPreferences: "",
+                  foodPreferences: "",
+                  lifestyle: "",
+                  gender: request.requester.gender || "",
+                  lookingFor: request.requester.lookingFor || "",
+                  age: request.requester.age || 0,
+                },
+              },
+            };
+          }
+        })
+      );
+
+      setPendingRequests(requestsWithBio);
     } catch (error) {
       console.error("Failed to fetch pending requests:", error);
       setError("Failed to load pending requests");
@@ -106,6 +177,12 @@ const Connections: React.FC = () => {
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
+  };
+
+  const formatPreferences = (preferences: string, maxItems: number = 3): string => {
+    if (!preferences) return "";
+    const items = preferences.split(", ").slice(0, maxItems);
+    return items.join(", ") + (preferences.split(", ").length > maxItems ? "..." : "");
   };
 
   if (loading) {
@@ -156,54 +233,94 @@ const Connections: React.FC = () => {
               </div>
             ) : (
               <div className="connections-grid">
-                {connections.map((user) => (
-                  <div key={user.id} className="connection-card">
-                    <div className="connection-header">
-                      <div className="profile-picture">
-                        {user.profilePictureUrl === "👤" ? (
-                          <div className="default-avatar">👤</div>
-                        ) : (
-                          <img
-                            src={`http://localhost:8080${user.profilePictureUrl}`}
-                            alt={`${user.firstName}'s profile`}
-                            onError={(e) => {
-                              const target = e.currentTarget as HTMLImageElement;
-                              target.style.display = "none";
-                              const nextElement = target.nextElementSibling as HTMLElement;
-                              if (nextElement) nextElement.style.display = "flex";
-                            }}
-                          />
+                {connections.map((userWithBio) => {
+                  const { user, bio } = userWithBio;
+                  return (
+                    <div key={user.id} className="connection-card">
+                      <div className="connection-header">
+                        <div className="profile-picture">
+                          {user.profilePictureUrl === "👤" ? (
+                            <div className="default-avatar">👤</div>
+                          ) : (
+                            <img
+                              src={`http://localhost:8080${user.profilePictureUrl}`}
+                              alt={`${user.firstName}'s profile`}
+                              onError={(e) => {
+                                const target = e.currentTarget as HTMLImageElement;
+                                target.style.display = "none";
+                                const nextElement = target.nextElementSibling as HTMLElement;
+                                if (nextElement) nextElement.style.display = "flex";
+                              }}
+                            />
+                          )}
+                          <div className="default-avatar" style={{ display: "none" }}>
+                            👤
+                          </div>
+                        </div>
+                        <div className="online-indicator">{user.isOnline && <span className="online-dot"></span>}</div>
+                      </div>
+
+                      <div className="connection-content">
+                        <h3 className="user-name">
+                          {user.firstName} {user.lastName}
+                        </h3>
+
+                        <div className="user-details">
+                          <span className="age-gender">
+                            👤 {user.age}, {user.gender}
+                          </span>
+                          <span className="looking-for">💫 Looking for: {user.lookingFor}</span>
+                          <span className="location">📍 {user.location}</span>
+                        </div>
+
+                        {user.about && (
+                          <div className="about-section">
+                            <span className="about-label">💬 About:</span>
+                            <p className="about-text">
+                              {user.about.length > 120 ? `${user.about.substring(0, 120)}...` : user.about}
+                            </p>
+                          </div>
                         )}
-                        <div className="default-avatar" style={{ display: "none" }}>
-                          👤
+
+                        <div className="preferences-section">
+                          {bio.interests && (
+                            <div className="preference-item">
+                              <span className="preference-label">🎯 Interests:</span>
+                              <span className="preference-value">{formatPreferences(bio.interests)}</span>
+                            </div>
+                          )}
+
+                          {bio.musicPreferences && (
+                            <div className="preference-item">
+                              <span className="preference-label">🎵 Music:</span>
+                              <span className="preference-value">{formatPreferences(bio.musicPreferences, 2)}</span>
+                            </div>
+                          )}
+
+                          {bio.foodPreferences && (
+                            <div className="preference-item">
+                              <span className="preference-label">🍽️ Food:</span>
+                              <span className="preference-value">{formatPreferences(bio.foodPreferences, 2)}</span>
+                            </div>
+                          )}
+
+                          {bio.lifestyle && (
+                            <div className="preference-item">
+                              <span className="preference-label">🌱 Lifestyle:</span>
+                              <span className="preference-value">{bio.lifestyle}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <div className="online-indicator">{user.isOnline && <span className="online-dot"></span>}</div>
-                    </div>
 
-                    <div className="connection-content">
-                      <h3 className="user-name">
-                        {user.firstName} {user.lastName}
-                      </h3>
-                      <div className="user-details">
-                        <span className="age-location">
-                          {user.age} • {user.location}
-                        </span>
+                      <div className="connection-actions">
+                        <button className="disconnect-btn" onClick={() => handleDisconnect(user.id)}>
+                          Disconnect
+                        </button>
                       </div>
-                      {user.about && (
-                        <p className="about-text">
-                          {user.about.length > 100 ? `${user.about.substring(0, 100)}...` : user.about}
-                        </p>
-                      )}
                     </div>
-
-                    <div className="connection-actions">
-                      <button className="disconnect-btn" onClick={() => handleDisconnect(user.id)}>
-                        Disconnect
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -218,56 +335,98 @@ const Connections: React.FC = () => {
               </div>
             ) : (
               <div className="requests-list">
-                {pendingRequests.map((request) => (
-                  <div key={request.id} className="request-card">
-                    <div className="request-header">
-                      <div className="profile-picture">
-                        {request.requester.profilePictureUrl === "👤" ? (
-                          <div className="default-avatar">👤</div>
-                        ) : (
-                          <img
-                            src={`http://localhost:8080${request.requester.profilePictureUrl}`}
-                            alt={`${request.requester.firstName}'s profile`}
-                            onError={(e) => {
-                              const target = e.currentTarget as HTMLImageElement;
-                              target.style.display = "none";
-                              const nextElement = target.nextElementSibling as HTMLElement;
-                              if (nextElement) nextElement.style.display = "flex";
-                            }}
-                          />
-                        )}
-                        <div className="default-avatar" style={{ display: "none" }}>
-                          👤
+                {pendingRequests.map((request) => {
+                  const { user: requester, bio } = request.requester;
+                  return (
+                    <div key={request.id} className="request-card">
+                      <div className="request-header">
+                        <div className="profile-picture">
+                          {requester.profilePictureUrl === "👤" ? (
+                            <div className="default-avatar">👤</div>
+                          ) : (
+                            <img
+                              src={`http://localhost:8080${requester.profilePictureUrl}`}
+                              alt={`${requester.firstName}'s profile`}
+                              onError={(e) => {
+                                const target = e.currentTarget as HTMLImageElement;
+                                target.style.display = "none";
+                                const nextElement = target.nextElementSibling as HTMLElement;
+                                if (nextElement) nextElement.style.display = "flex";
+                              }}
+                            />
+                          )}
+                          <div className="default-avatar" style={{ display: "none" }}>
+                            👤
+                          </div>
+                        </div>
+                        <div className="request-info">
+                          <h3 className="user-name">
+                            {requester.firstName} {requester.lastName}
+                          </h3>
+                          <p className="request-date">Sent {formatDate(request.createdAt)}</p>
                         </div>
                       </div>
-                      <div className="request-info">
-                        <h3 className="user-name">
-                          {request.requester.firstName} {request.requester.lastName}
-                        </h3>
-                        <p className="request-date">Sent {formatDate(request.createdAt)}</p>
+
+                      <div className="request-content">
+                        <div className="user-details">
+                          <span className="age-gender">
+                            👤 {requester.age}, {requester.gender}
+                          </span>
+                          <span className="looking-for">💫 Looking for: {requester.lookingFor}</span>
+                          <span className="location">📍 {requester.location}</span>
+                        </div>
+
+                        {requester.about && (
+                          <div className="about-section">
+                            <span className="about-label">💬 About:</span>
+                            <p className="about-text">
+                              {requester.about.length > 120 ? `${requester.about.substring(0, 120)}...` : requester.about}
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="preferences-section">
+                          {bio.interests && (
+                            <div className="preference-item">
+                              <span className="preference-label">🎯 Interests:</span>
+                              <span className="preference-value">{formatPreferences(bio.interests)}</span>
+                            </div>
+                          )}
+
+                          {bio.musicPreferences && (
+                            <div className="preference-item">
+                              <span className="preference-label">🎵 Music:</span>
+                              <span className="preference-value">{formatPreferences(bio.musicPreferences, 2)}</span>
+                            </div>
+                          )}
+
+                          {bio.foodPreferences && (
+                            <div className="preference-item">
+                              <span className="preference-label">🍽️ Food:</span>
+                              <span className="preference-value">{formatPreferences(bio.foodPreferences, 2)}</span>
+                            </div>
+                          )}
+
+                          {bio.lifestyle && (
+                            <div className="preference-item">
+                              <span className="preference-label">🌱 Lifestyle:</span>
+                              <span className="preference-value">{bio.lifestyle}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="request-actions">
+                        <button className="dismiss-btn" onClick={() => handleDismissRequest(request.id)}>
+                          Dismiss
+                        </button>
+                        <button className="accept-btn" onClick={() => handleAcceptRequest(request.id)}>
+                          Accept
+                        </button>
                       </div>
                     </div>
-
-                    <div className="request-content">
-                      {request.requester.about && (
-                        <p className="about-text">
-                          {request.requester.about.length > 150
-                            ? `${request.requester.about.substring(0, 150)}...`
-                            : request.requester.about}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="request-actions">
-                      <button className="dismiss-btn" onClick={() => handleDismissRequest(request.id)}>
-                        Dismiss
-                      </button>
-                      <button className="accept-btn" onClick={() => handleAcceptRequest(request.id)}>
-                        Accept
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
